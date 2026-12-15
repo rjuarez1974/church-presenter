@@ -56,7 +56,11 @@
                             {#key popupId}
                                 <!-- margin-top: -5px; -->
                                 <h2 style="font-size: 1.3em;margin-top: -2px;">
-                                    {#if $popupData?.popupTitle}
+                                    {#if popupId === "spelling"}
+                                        Check spelling
+                                    {:else if popupId === "claude_check"}
+                                        Check with Claude
+                                    {:else if $popupData?.popupTitle}
                                         {translateText($popupData.popupTitle)}
                                     {:else if popupId === "pco_picker"}
                                         Planning Center

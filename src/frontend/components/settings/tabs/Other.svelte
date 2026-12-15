@@ -7,6 +7,7 @@
     import T from "../../helpers/T.svelte"
     import MaterialDropdown from "../../inputs/MaterialDropdown.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
+    import ClaudeKey from "./ClaudeKey.svelte"
 
     onMount(() => {
         requestMain(Main.GET_STORE_VALUE, { file: "config", key: "autoErrorReporting" }, (value) => {
@@ -66,6 +67,8 @@
         activePopup.set("alert")
     }
 </script>
+
+<ClaudeKey />
 
 <MaterialToggleSwitch label="settings.popup_before_close" checked={$special.showClosePopup || false} defaultValue={false} on:change={(e) => updateSpecial(e.detail, "showClosePopup")} />
 

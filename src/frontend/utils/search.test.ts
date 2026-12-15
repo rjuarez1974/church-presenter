@@ -291,3 +291,19 @@ describe("cached titles", () => {
         expect(showSearchFilter("123", { id: "numbered", name: "Song", quickAccess: { number: "456" } } as any)).toBe(0)
     })
 })
+
+describe("typos in lyrics", () => {
+    const show = { id: "great", name: "Great Song" }
+    beforeEach(() => h.textCache._set({ great: "morning by morning new mercies i see" }))
+
+    it("finds a song when a lyric word has one typo", () => {
+        for (const query of ["mercues", "mercis", "mreceis", "morning mrecies"]) {
+            expect(showSearchFilter(query, show as any), query).toBe(query === "mreceis" ? 0 : 30)
+        }
+    })
+
+    it("still needs every word, and keeps short words exact", () => {
+        expect(showSearchFilter("mercis elephant", show as any)).toBe(0)
+        expect(showSearchFilter("sea", show as any)).toBe(0)
+    })
+})

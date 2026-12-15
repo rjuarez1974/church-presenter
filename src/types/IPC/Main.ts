@@ -1,3 +1,4 @@
+import type { ClaudeStatus, SongCheckResult } from "../ai/SongCheck"
 import type { Display } from "electron"
 import type { ChatMessage, ChatResponse } from "../Chat"
 import type { ExifData } from "exif"
@@ -204,6 +205,9 @@ export enum Main {
     AI_GET_STATUS = "AI_GET_STATUS",
     AI_SETUP = "AI_SETUP",
     AI_SET_KEY = "AI_SET_KEY",
+    CLAUDE_STATUS = "CLAUDE_STATUS",
+    CLAUDE_SET_KEY = "CLAUDE_SET_KEY",
+    CLAUDE_CHECK_SONG = "CLAUDE_CHECK_SONG",
     AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
 }
 
@@ -327,6 +331,9 @@ export interface MainSendPayloads {
     [Main.AI_GET_STATUS]: { engineId?: string; modelId?: string; customPath?: string } | undefined
     [Main.AI_SETUP]: AiSetupOptions
     [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
+    [Main.CLAUDE_STATUS]: { force?: boolean }
+    [Main.CLAUDE_SET_KEY]: { key: string }
+    [Main.CLAUDE_CHECK_SONG]: { text: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
 }
 
@@ -444,6 +451,9 @@ export interface MainReturnPayloads {
     [Main.AI_GET_STATUS]: Promise<{ [key: string]: EngineStatus }>
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
+    [Main.CLAUDE_STATUS]: Promise<ClaudeStatus>
+    [Main.CLAUDE_SET_KEY]: Promise<ClaudeStatus>
+    [Main.CLAUDE_CHECK_SONG]: Promise<SongCheckResult>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
 }
 

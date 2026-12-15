@@ -427,6 +427,8 @@ export type Popups =
     | "color"
     | "color_gradient"
     | "find_replace"
+    | "spelling"
+    | "claude_check"
     | "timer"
     | "variable"
     | "interaction_input"

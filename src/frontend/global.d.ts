@@ -26,6 +26,9 @@ interface Window {
         removeListener: (channel: string, id: string) => void
         getListeners: () => [string, number][]
         showFilePath: (file: File) => string
+        // null when the word is spelled correctly, otherwise suggestions
+        checkSpelling: (word: string) => string[] | null
+        addToDictionary: (word: string) => void
     }
     queryLocalFonts: () => Promise<FontData[]>
 }

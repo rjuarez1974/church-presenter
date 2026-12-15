@@ -24,6 +24,7 @@ import { applyGraphicsDeviceSelection, scheduleGpuHealthCheck } from "./utils/gp
 import { isDraggableAreaVisible, isWithinDisplayBounds, mainWindowInitialize, openDevTools, parseCommandLineArgs } from "./utils/init"
 import { template } from "./utils/menuTemplate"
 import { spellcheck } from "./utils/spellcheck"
+import { checkForUpdate } from "./utils/updates"
 import { loadingOptions, mainOptions } from "./utils/windowOptions"
 
 // ----- STARTUP -----
@@ -254,6 +255,8 @@ function mainWindowLoaded() {
 
     mainWindow?.show()
     loadingWindow?.close()
+
+    if (isProd && mainWindow) checkForUpdate(mainWindow)
 
     if (RECORD_STARTUP_TIME) console.timeEnd("Full startup")
 }

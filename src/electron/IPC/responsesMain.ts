@@ -10,6 +10,7 @@ import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { ErrorLog, LyricSearchResult, OS } from "../../types/Main"
 import { completeLLM, fetchProviderModels } from "../ai/llm/llmProviders"
+import { checkSong, getClaudeStatus, setClaudeKey } from "../ai/claude/songCheck"
 import { setAiKey } from "../ai/setup/aiKeys"
 import { aiHandleLocalSetup, LocalModelManager } from "../ai/setup/LocalModelManager"
 import { aiGetModelStatus } from "../ai/setup/status"
@@ -301,6 +302,9 @@ export const mainResponses: MainResponses = {
     [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
     [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
     [Main.AI_SET_KEY]: (data) => setAiKey(data),
+    [Main.CLAUDE_STATUS]: (data) => getClaudeStatus(data),
+    [Main.CLAUDE_SET_KEY]: (data) => setClaudeKey(data),
+    [Main.CLAUDE_CHECK_SONG]: (data) => checkSong(data),
     [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
 }
 

@@ -22,6 +22,7 @@ import ChooseScreen from "../components/main/popups/ChooseScreen.svelte"
 import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
 import CleaningUtility from "../components/main/popups/CleaningUtility.svelte"
+import ClaudeCheck from "../components/main/popups/ClaudeCheck.svelte"
 import CloudMethod from "../components/main/popups/CloudMethod.svelte"
 import CloudS3 from "../components/main/popups/CloudS3.svelte"
 import CloudSync from "../components/main/popups/CloudSync.svelte"
@@ -81,6 +82,7 @@ import SelectStyle from "../components/main/popups/SelectStyle.svelte"
 import SelectTemplate from "../components/main/popups/SelectTemplate.svelte"
 import SetTime from "../components/main/popups/SetTime.svelte"
 import Shortcuts from "../components/main/popups/Shortcuts.svelte"
+import Spelling from "../components/main/popups/Spelling.svelte"
 import SlideMidi from "../components/main/popups/SlideMidi.svelte"
 import SlideShortcut from "../components/main/popups/SlideShortcut.svelte"
 import SyncFolders from "../components/main/popups/SyncFolders.svelte"
@@ -124,6 +126,8 @@ export const popups: { [key in Popups]: ComponentType } = {
     color: Color,
     color_gradient: ColorGradient,
     find_replace: FindReplace,
+    spelling: Spelling,
+    claude_check: ClaudeCheck,
     timer: Timer,
     variable: Variable,
     interaction_input: InteractionInput,

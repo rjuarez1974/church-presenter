@@ -87,6 +87,11 @@
 
         if (isSearching) {
             filteredShows = showSearch(query, filterByTags(filteredStored, $activeTagFilter))
+            // nothing in the chosen category: look through every song
+            if (!filteredShows.length && active !== "all") {
+                const everything = showsSorted.filter((a) => !$categories[a?.category || ""]?.isArchive && profile[a?.category || ""] !== "none")
+                filteredShows = showSearch(query, filterByTags(everything, $activeTagFilter))
+            }
 
             // a new query starts the keyboard selection over at the top result
             if (queryChanged) clearSearchSelection()

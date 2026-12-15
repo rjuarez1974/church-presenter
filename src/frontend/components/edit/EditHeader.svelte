@@ -1,11 +1,12 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import { activeEdit, activePopup, editMode, groups, showsCache, slideNotesActive, special, templates } from "../../stores"
+    import { activeEdit, activePopup, editMode, groups, popupData, showsCache, slideNotesActive, special, templates } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import { _show } from "../helpers/shows"
     import { getLayoutRef } from "../helpers/show"
+    import { claudeStatus, refreshClaudeStatus } from "../../utils/claude"
 
     export let showId: string
     export let hideOptions = false
@@ -17,6 +18,19 @@
     }
 
     let showDropdown = false
+
+    // only offered while the saved key works
+    $: if (showId) refreshClaudeStatus()
+
+    function checkWithClaude() {
+        popupData.set({ showId })
+        activePopup.set("claude_check")
+    }
+
+    function checkSpelling() {
+        popupData.set({ showId })
+        activePopup.set("spelling")
+    }
     let listScrollY = 0
 
     // TEMPLATE
@@ -46,6 +60,19 @@
                 <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="formats.template: <b>{$templates[templateId]?.name || 'info.template'}</b>" on:click={() => activePopup.set("template_info")}>
                     <Icon size={0.8} id="templates" white />
                 </MaterialButton>
+            {/if}
+
+            {#if currentShow}
+                <MaterialButton style="height: 100%;padding: 0.3em 0.8em;white-space: nowrap;" title="Check the spelling of the whole song" on:click={checkSpelling}>
+                    <Icon size={0.8} id="dictionary" white right />
+                    Spelling
+                </MaterialButton>
+                {#if $claudeStatus.ready}
+                    <MaterialButton style="height: 100%;padding: 0.3em 0.8em;white-space: nowrap;" title="Have Claude proofread the whole song" on:click={checkWithClaude}>
+                        <Icon size={0.8} id="ai" white right />
+                        Check with Claude
+                    </MaterialButton>
+                {/if}
             {/if}
 
             {#if !hideOptions}

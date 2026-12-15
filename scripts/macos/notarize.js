@@ -5,7 +5,8 @@ const { notarize } = require("@electron/notarize")
 
 exports.default = async function notarizing(context) {
     const { electronPlatformName, appOutDir } = context
-    if (electronPlatformName !== "darwin") return
+    // only a build with Apple credentials can be notarized
+    if (electronPlatformName !== "darwin" || !process.env.APPLE_ID) return
 
     const appName = context.packager.appInfo.productFilename
 

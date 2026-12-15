@@ -1,6 +1,6 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
@@ -20,6 +20,21 @@
     // && !$editHistory.length
     $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
     $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
+
+    // one-click on/off for the projector and for the singers' screen (a stage output)
+    $: screens = [
+        { name: "Projector", icon: "outputs", stage: false },
+        { name: "Singers", icon: "stage", stage: true }
+    ].map((screen) => {
+        const ids = Object.entries($outputs)
+            .filter(([_id, a]) => a.enabled && !a.invisible && !!a.stageOutput === screen.stage)
+            .map(([id]) => id)
+        return { ...screen, ids, on: $outputState.some((a) => ids.includes(a.id) && a.active === true) }
+    })
+    function toggleScreen(screen: { ids: string[]; on: boolean }) {
+        if (!screen.ids.length) return openOutputSettings()
+        toggleOutputs(screen.ids, { state: !screen.on })
+    }
 
     let confirm = false
     let disableClick = false
@@ -112,7 +127,14 @@
         <TopButton id="edit" disabled={editDisabled} />
         <TopButton id="stage" />
     </span>
-    <span style="width: var(--navigation-width);justify-content: flex-end;">
+    <span style="min-width: var(--navigation-width);justify-content: flex-end;">
+        {#each screens as screen}
+            <button class="screen" class:on={screen.on} class:missing={!screen.ids.length} title={screen.ids.length ? `${screen.name} is ${screen.on ? "on. Click to turn it off" : "off. Click to turn it on"}` : `No ${screen.name} screen yet. Click to set one up`} on:click={() => toggleScreen(screen)}>
+                <Icon id={screen.icon} size={1} white />
+                <span>{screen.name}</span>
+            </button>
+        {/each}
+
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}
             <TopButton id="settings" hideLabel />
@@ -196,6 +218,38 @@
         z-index: 2;
         -webkit-app-region: drag;
     } */
+
+    button.screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-width: 62px;
+        padding: 0 4px;
+
+        font: inherit;
+        font-size: 0.7em;
+        color: var(--text);
+        background: none;
+        border: none;
+        border-bottom: 3px solid var(--primary-lighter);
+        cursor: pointer;
+    }
+    /* the label is a span, so it must not pick up the .top span layout */
+    button.screen span {
+        display: block;
+    }
+    button.screen:hover {
+        filter: brightness(1.2);
+    }
+    button.screen.on {
+        background-color: var(--primary-lighter);
+        border-bottom-color: #2ecc71;
+    }
+    button.screen.missing {
+        opacity: 0.4;
+    }
 
     div :global(button.display) {
         display: flex;

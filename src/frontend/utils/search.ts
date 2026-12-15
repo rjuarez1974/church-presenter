@@ -160,12 +160,42 @@ export function showSearchFilter(searchValue: string, show: ShowList, ctx?: Sear
 
     if (!hasUnmatched) return strictScore(q, titleMatchedCount, titleText, showName, contentText)
 
-    // typo tolerance (titles only): a strong fuzzy title match can still qualify.
-    if (q.fuzzyNeedle) {
-        return matchTitleTypo(titleText, showNameWithNumber, q.tokens, q.fuzzyNeedle)
-    }
+    // typo tolerance: a strong fuzzy title match can still qualify.
+    const titleScore = q.fuzzyNeedle ? matchTitleTypo(titleText, showNameWithNumber, q.tokens, q.fuzzyNeedle) : 0
+    if (titleScore) return titleScore
 
-    return 0
+    // or lyrics where each word is at most one typo away (ranked below exact matches)
+    return matchesWithTypos(q.tokens, getWords(show.id, `${titleText} ${contentText}`)) ? 30 : 0
+}
+
+// the different words of each song, kept until its text changes
+const wordsCache = new Map<string, { text: string; words: string[] }>()
+function getWords(id: string, text: string) {
+    const cached = wordsCache.get(id)
+    if (cached?.text === text) return cached.words
+
+    const words = [...new Set(text.split(" ").filter(Boolean))]
+    wordsCache.set(id, { text, words })
+    return words
+}
+
+// short words must be exact, or nearly anything would match
+function matchesWithTypos(tokens: string[], words: string[]) {
+    if (!tokens.some((token) => token.length >= 4)) return false
+
+    return tokens.every((token) => words.some((word) => word.startsWith(token) || (token.length >= 4 && oneTypoApart(token, word))))
+}
+
+// one letter wrong, missing, extra, or two letters swapped
+function oneTypoApart(a: string, b: string) {
+    if (Math.abs(a.length - b.length) > 1) return false
+
+    let i = 0
+    while (i < a.length && a[i] === b[i]) i++
+
+    if (a.length > b.length) return a.slice(i + 1) === b.slice(i)
+    if (a.length < b.length) return a.slice(i) === b.slice(i + 1)
+    return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
 }
 
 function matchTitleTypo(titleText: string, showNameWithNumber: string, queryTokens: string[], fuzzyNeedle: string): number {
