@@ -8,7 +8,7 @@
     import TtsSettings from "./components/TtsSettings.svelte"
     import { openLayout, translate } from "./util/helpers"
     import { initSocket } from "./util/socket"
-    import { _set, dictionary, errors, layouts, output, passwordRequiredLayout, selectedLayout, stageLayout } from "./util/stores"
+    import { _set, chatMessages, dictionary, errors, layouts, output, passwordRequiredLayout, selectedLayout, stageLayout } from "./util/stores"
     import { getCurrentSlideText, speakText, stopSpeech } from "./util/tts"
 
     // "?chat" opens only the chat, without picking a Stage layout
@@ -118,7 +118,11 @@
 
 {#if chatOnly}
     <div class="chat-page">
-        <Chat name="Sound Team" />
+        <!-- the same address without "?chat" shows the Stage layout -->
+        <a class="switch" href="/">See the words</a>
+        <div class="chat-area">
+            <Chat name="Sound Team" />
+        </div>
     </div>
 {:else}
     {#if $errors.length && !$passwordRequiredLayout}
@@ -212,6 +216,8 @@
         {/if}
     {:else if $stageLayout}
         <Slide />
+
+        <a class="switch floating" href="/?chat">Chat{$chatMessages.length ? " •" : ""}</a>
 
         {#if showTtsSettings}
             <TtsSettings on:close={() => (showTtsSettings = false)} />
@@ -309,7 +315,34 @@
         height: 100vh;
         height: 100dvh;
         padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
     }
+    .chat-area {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .switch {
+        display: block;
+        text-align: center;
+        text-decoration: none;
+        color: var(--text);
+        background-color: var(--primary-darkest);
+        border: 1px solid var(--secondary);
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 0.75em;
+    }
+    .switch.floating {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        right: 8px;
+        z-index: 200;
+        opacity: 0.75;
+    }
+
     /* the page blocks text selection, which also breaks typing on iPhone */
     .chat-page :global(input) {
         user-select: text;

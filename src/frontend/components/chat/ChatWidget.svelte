@@ -114,7 +114,7 @@
                         <p>The Stage server is turned off. Turn it on in Settings, under Connections.</p>
                     {:else if url}
                         <div class="qr-code">{@html qrSvg}</div>
-                        <p>Scan with a phone on the same network to chat.</p>
+                        <p>Scan with a phone or tablet on the same network to chat and see the words.</p>
                         <p class="qr-url">{url}</p>
                     {:else}
                         <p>Connect this computer to a network to chat with a phone.</p>
