@@ -1,9 +1,14 @@
-# Builds the Windows installer for the church computer.
-# Run it from the Actions tab, or push a tag such as v1.1.0 to also publish a release.
-name: Windows installer
+# Builds the Windows installer for the church computer and the Mac download.
+# Push a tag such as v1.3.0 to publish a release with both.
+# To add a Mac download to an existing release, run it from the Actions tab and enter the tag.
+name: Installers
 
 on:
     workflow_dispatch:
+        inputs:
+            release:
+                description: Only build the Mac download and add it to this release (such as v1.2.0)
+                required: false
     push:
         tags: ["v*"]
 
@@ -12,6 +17,7 @@ permissions:
 
 jobs:
     windows:
+        if: github.event_name == 'push' || inputs.release == ''
         runs-on: windows-2022
         steps:
             - uses: actions/checkout@v5
@@ -41,3 +47,40 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Church Presenter $GITHUB_REF_NAME" --notes ""
+
+    # after Windows, which creates the release
+    mac:
+        needs: windows
+        if: ${{ !cancelled() && needs.windows.result != 'failure' }}
+        # Apple Silicon
+        runs-on: macos-14
+        steps:
+            - uses: actions/checkout@v5
+
+            - uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build
+              run: npm run build
+
+            # signed for itself only: there is no Apple developer account
+            - name: Make the Mac download
+              env:
+                  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+              run: npx electron-builder --config config/building/electron-builder.yaml --mac dmg --arm64 --publish never -c.mac.identity=- -c.mac.hardenedRuntime=false
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: ChurchPresenter-Mac
+                  path: dist/*.dmg
+                  if-no-files-found: error
+
+            - name: Add to the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ inputs.release || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+              run: if [ -n "$TAG" ]; then gh release upload "$TAG" dist/*.dmg --clobber; fi

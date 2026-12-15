@@ -99,7 +99,6 @@ afterPack: scripts/afterPack.js
 afterSign: scripts/macos/notarize.js
 
 dmg:
-    background: build/public/dmg.png
     sign: false
     contents:
         - x: 140
