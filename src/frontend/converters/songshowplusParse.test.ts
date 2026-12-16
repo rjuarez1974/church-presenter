@@ -25,6 +25,27 @@ describe("parseSbSong", () => {
         expect(orderedSections(song)).toEqual([0, 2, 1, 2, 3])
     })
 
+    // the cases below came up in real SongShow Plus files
+    it("recognizes named verses and choruses", () => {
+        const named = ["Verse 1", "Chorus", "Pre-chorus 1", "Verse 1A", "Bridge 1", "Vamp 1"].map((name) => block(37, "words", [6, bytes(name).length, ...bytes(name)]))
+        expect(parseSbSong(file(...named)).sections.map((a) => a.type)).toEqual(["verse", "chorus", "pre_chorus", "verse", "bridge", "other"])
+    })
+
+    it("leaves out a section with no words", () => {
+        const result = parseSbSong(file(block(1, "Song"), block(37, " \r\n", [6, 5, ...bytes("Other")])))
+        expect(result.sections).toEqual([])
+    })
+
+    it("reads past a stray byte in front of the text", () => {
+        const body = [0, 6, 8, ...bytes("Security")]
+        const result = parseSbSong(file(block(1, "Song"), [...u32(29), ...u32(body.length), ...body]))
+        expect(result.topics).toEqual(["Security"])
+    })
+
+    it("reads authors separated by a bar", () => {
+        expect(parseSbSong(file(block(1, "Song"), block(2, "Doe, Jane | Roe, Sam"))).author).toBe("Jane Doe, Sam Roe")
+    })
+
     it("rejects a file that is not a song", () => {
         expect(() => parseSbSong(Uint8Array.from(bytes("hello, this is just text")))).toThrow()
     })

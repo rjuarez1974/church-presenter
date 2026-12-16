@@ -2,7 +2,7 @@
 // The layout follows the one documented by OpenLP's importer (songshowplus.py).
 // A file is a list of blocks: key (4 bytes), offset to the next block (4 bytes), then the block's data.
 
-export type SbSection = { type: "verse" | "chorus" | "bridge" | "other"; number: number; name: string; text: string }
+export type SbSection = { type: "verse" | "chorus" | "bridge" | "pre_chorus" | "other"; number: number; name: string; text: string }
 export type SbSong = {
     title: string
     author: string
@@ -24,6 +24,17 @@ function decode(bytes: Uint8Array) {
     } catch {
         return new TextDecoder("windows-1252").decode(bytes)
     }
+}
+
+// most files store their sections as named ones: "Verse 1", "Chorus", "Pre-chorus 1", "Verse 1A"
+function typeFromName(name: string): SbSection["type"] {
+    const match = name
+        .trim()
+        .toLowerCase()
+        .match(/^(verse|chorus|bridge|pre[- ]?chorus)\s*\d*\s*[a-z]?$/)
+    if (!match) return "other"
+    if (match[1].startsWith("pre")) return "pre_chorus"
+    return match[1] as "verse" | "chorus" | "bridge"
 }
 
 // "Verse 1" and "verse1" are the same section, as are "Chorus" and "Chorus 1"
@@ -67,7 +78,9 @@ export function parseSbSong(data: Uint8Array): SbSong {
             name = decode(read(byte())).trim()
         }
 
-        const sizeType = byte()
+        let sizeType = byte()
+        // some files have a stray byte in front of the text
+        if (sizeType === 0) sizeType = byte()
         if (key === KEY.SONG_NUMBER) {
             song.number = String(uint(Math.max(0, sizeType - 1)))
             continue
@@ -87,7 +100,7 @@ export function parseSbSong(data: Uint8Array): SbSong {
         else if (key === KEY.VERSE) song.sections.push({ type: "verse", number, name: `Verse ${number}`, text })
         else if (key === KEY.CHORUS) song.sections.push({ type: "chorus", number, name: `Chorus ${number}`, text })
         else if (key === KEY.BRIDGE) song.sections.push({ type: "bridge", number, name: `Bridge ${number}`, text })
-        else song.sections.push({ type: "other", number: 0, name: name || "Other", text })
+        else if (text) song.sections.push({ type: typeFromName(name), number: 0, name: name || "Other", text })
     }
 
     if (!song.title && !song.sections.length) throw new Error("No song found in this file")
@@ -97,7 +110,7 @@ export function parseSbSong(data: Uint8Array): SbSong {
 // "Newton, John / Jane Doe" => "John Newton, Jane Doe"
 function formatAuthors(value: string) {
     return value
-        .split(" / ")
+        .split(/ [/|] /)
         .map((author) => {
             const [last, first] = author.split(",")
             return first === undefined ? last.trim() : `${first.trim()} ${last.trim()}`
