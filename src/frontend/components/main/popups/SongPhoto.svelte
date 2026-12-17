@@ -3,7 +3,8 @@
     import { Main } from "../../../../types/IPC/Main"
     import { convertText } from "../../../converters/txt"
     import { requestMain } from "../../../IPC/main"
-    import { activePopup, drawerTabsData } from "../../../stores"
+    import { activePopup, categories, drawerTabsData } from "../../../stores"
+    import { translateText } from "../../../utils/language"
     import { refreshClaudeStatus } from "../../../utils/claude"
     import Icon from "../../helpers/Icon.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -22,6 +23,14 @@
     let author = ""
     let words = ""
     let input: HTMLInputElement
+
+    $: categoryList = Object.entries($categories)
+        .filter(([_, a]) => !a.isArchive)
+        .map(([id, a]) => ({ id, name: translateText(a.name) }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    // the category that's open in the drawer, otherwise Songs
+    const openCategory = $drawerTabsData.shows?.activeSubTab || ""
+    let category = $categories[openCategory] && !$categories[openCategory].isArchive ? openCategory : $categories.song ? "song" : ""
 
     function toBase64(blob: Blob): Promise<string> {
         return new Promise((resolve, reject) => {
@@ -120,10 +129,8 @@
     }
 
     function save() {
-        let category = $drawerTabsData.shows?.activeSubTab || null
-        if (category === "all" || category === "unlabeled") category = null
         const text = words.trim() + (author.trim() ? `\n\nauthor=${author.trim()}` : "")
-        convertText({ name: title.trim(), category, text, noFormatting: true })
+        convertText({ name: title.trim(), category: category || null, text, noFormatting: true })
         activePopup.set(null)
     }
 </script>
@@ -144,6 +151,15 @@
             <div class="form">
                 <label>Title <input bind:value={title} placeholder="Name of the song" /></label>
                 <label>Author <input bind:value={author} placeholder="Optional" /></label>
+                <label>
+                    Category
+                    <select bind:value={category}>
+                        {#each categoryList as option}
+                            <option value={option.id}>{option.name}</option>
+                        {/each}
+                        <option value="">Unlabeled</option>
+                    </select>
+                </label>
                 <label class="grow">Words <textarea bind:value={words} spellcheck="true" /></label>
             </div>
         </div>
@@ -251,6 +267,7 @@
         flex: 1;
     }
     input:not([hidden]),
+    select,
     textarea {
         background-color: var(--primary-darker);
         color: var(--text);
