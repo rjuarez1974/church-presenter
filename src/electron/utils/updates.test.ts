@@ -4,9 +4,10 @@ import os from "os"
 import path from "path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const h = vi.hoisted(() => ({ show: vi.fn(), open: vi.fn(), quit: vi.fn() }))
+const h = vi.hoisted(() => ({ show: vi.fn(), open: vi.fn(), quit: vi.fn(), fetch: vi.fn() }))
 vi.mock("electron", () => ({
     app: { getVersion: () => "1.2.0", getPath: () => "", quit: h.quit },
+    net: { fetch: h.fetch },
     dialog: { showMessageBox: h.show },
     shell: { openExternal: h.open, openPath: vi.fn() }
 }))
@@ -14,7 +15,8 @@ vi.mock("electron", () => ({
 import { checkForUpdate, downloadInstaller, isNewer } from "./updates"
 
 const window = { isDestroyed: () => false, setProgressBar: () => {} } as any
-const reply = (body: any, ok = true) => vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok, status: ok ? 200 : 404, json: async () => body, arrayBuffer: async () => body }))
+const answer = (body: any, ok = true) => ({ ok, status: ok ? 200 : 404, json: async () => body, arrayBuffer: async () => body })
+const reply = (body: any, ok = true) => h.fetch.mockReset().mockResolvedValue(answer(body, ok))
 
 describe("update check", () => {
     beforeEach(() => {
@@ -22,7 +24,36 @@ describe("update check", () => {
         h.open.mockReset()
     })
     afterEach(() => {
-        vi.unstubAllGlobals()
+        h.fetch.mockReset()
+    })
+
+    const release = { tag_name: "v1.3.0", assets: [{ name: "a.exe", size: 1, browser_download_url: "https://github.com/rjuarez1974/church-presenter/releases/download/v1.3.0/a.exe" }] }
+    async function onWindows(run: () => Promise<void>) {
+        const platform = process.platform
+        Object.defineProperty(process, "platform", { value: "win32" })
+        try {
+            await run()
+        } finally {
+            Object.defineProperty(process, "platform", { value: platform })
+        }
+    }
+
+    it("tries the download a second time", async () => {
+        h.fetch.mockResolvedValueOnce(answer(release)).mockRejectedValueOnce(new Error("fetch failed")).mockResolvedValueOnce(answer(Buffer.from("x")))
+        h.show.mockResolvedValueOnce({ response: 0 }).mockResolvedValue({ response: 1 })
+        const write = vi.spyOn(fs, "writeFileSync").mockImplementation(() => {})
+        await onWindows(() => checkForUpdate(window, 0))
+        write.mockRestore()
+        expect(h.fetch).toHaveBeenCalledTimes(3)
+        expect(h.show.mock.calls[1][1].message).toBe("The update is ready.")
+    })
+
+    it("offers the download page when it can't download", async () => {
+        h.fetch.mockResolvedValueOnce(answer(release)).mockRejectedValue(new Error("fetch failed"))
+        h.show.mockResolvedValue({ response: 0 })
+        await onWindows(() => checkForUpdate(window, 0))
+        expect(h.show.mock.calls[1][1].message).toBe("The update didn't finish.")
+        expect(h.open).toHaveBeenCalledWith("https://github.com/rjuarez1974/church-presenter/releases/latest")
     })
 
     it("compares version numbers", () => {
@@ -36,7 +67,7 @@ describe("update check", () => {
     it("says nothing while the project is private, offline or up to date", async () => {
         reply({ message: "Not Found" }, false)
         await checkForUpdate(window)
-        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
+        h.fetch.mockReset().mockRejectedValue(new Error("offline"))
         await checkForUpdate(window)
         reply({ tag_name: "v1.2.0" })
         await checkForUpdate(window)

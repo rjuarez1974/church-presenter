@@ -1,7 +1,7 @@
 // Looks for a newer release on this project's own GitHub each time the program opens.
 // While the project is private GitHub answers "not found", and nothing happens.
 import { createHash } from "crypto"
-import { app, dialog, shell, type BrowserWindow, type MessageBoxOptions } from "electron"
+import { app, dialog, net, shell, type BrowserWindow, type MessageBoxOptions } from "electron"
 import fs from "fs"
 import path from "path"
 
@@ -21,7 +21,7 @@ export function isNewer(tag: string, current: string) {
 
 async function getNewRelease() {
     try {
-        const response = await fetch(LATEST_URL, { headers: { accept: "application/vnd.github+json", "user-agent": "update-check" }, signal: AbortSignal.timeout(10000) })
+        const response = await net.fetch(LATEST_URL, { headers: { accept: "application/vnd.github+json", "user-agent": "update-check" }, signal: AbortSignal.timeout(10000) })
         if (!response.ok) return null
 
         const release: any = await response.json()
@@ -35,7 +35,8 @@ async function getNewRelease() {
 export async function downloadInstaller(asset: any, folder: string) {
     if (!asset.browser_download_url.startsWith(DOWNLOAD_URL)) throw new Error("Unexpected download address")
 
-    const response = await fetch(asset.browser_download_url)
+    // net.fetch connects like the browser does (system proxy and certificates), Node's own fetch gets blocked on some networks
+    const response = await net.fetch(asset.browser_download_url)
     if (!response.ok) throw new Error(`Download failed (${response.status})`)
     const data = Buffer.from(await response.arrayBuffer())
 
@@ -48,7 +49,18 @@ export async function downloadInstaller(asset: any, folder: string) {
     return file
 }
 
-export async function checkForUpdate(window: BrowserWindow) {
+// a dropped connection often works the second time
+async function downloadWithRetry(asset: any, folder: string, wait: number) {
+    try {
+        return await downloadInstaller(asset, folder)
+    } catch (err) {
+        console.error("Update download failed, trying again:", err)
+        await new Promise((resolve) => setTimeout(resolve, wait))
+        return await downloadInstaller(asset, folder)
+    }
+}
+
+export async function checkForUpdate(window: BrowserWindow, retryWait = 3000) {
     const release = await getNewRelease()
     if (!release || window.isDestroyed()) return
 
@@ -68,7 +80,7 @@ export async function checkForUpdate(window: BrowserWindow) {
 
     try {
         window.setProgressBar(2)
-        const file = await downloadInstaller(installer, app.getPath("temp"))
+        const file = await downloadWithRetry(installer, app.getPath("temp"), retryWait)
         window.setProgressBar(-1)
 
         if (!(await ask({ message: "The update is ready.", detail: "Church Presenter will close while it installs." }, "Install now"))) return
@@ -81,6 +93,7 @@ export async function checkForUpdate(window: BrowserWindow) {
         console.error("Update failed:", err)
         if (window.isDestroyed()) return
         window.setProgressBar(-1)
-        dialog.showMessageBox(window, { type: "warning", message: "The update didn't finish.", detail: err?.message || "" })
+        const detail = [err?.message, "You can download it in your web browser instead."].filter(Boolean).join("\n\n")
+        if (await ask({ type: "warning", message: "The update didn't finish.", detail }, "Open download page")) shell.openExternal(`https://github.com/${REPO}/releases/latest`)
     }
 }
