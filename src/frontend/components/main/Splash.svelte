@@ -48,7 +48,7 @@
 
 <Center class="context #splash">
     <h1 style="white-space: normal;text-align: center;max-width: 100%;">Church Presenter</h1>
-    <p style="font-size: 1.1em;">By R. Juarez</p>
+    <p style="font-size: 1.1em;">By El Jefe</p>
     <p style="opacity: 0.7;">v{$version.replace(/\.0$/, "")}</p>
     {#if $special.splashText}
         <p style="padding-top: 30px">

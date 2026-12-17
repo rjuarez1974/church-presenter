@@ -25,7 +25,7 @@
     <div class="logo">
         <h1 style="color: var(--text);font-size: 1.7em;">Church Presenter</h1>
     </div>
-    <p style="margin-top: 2px;">By R. Juarez</p>
+    <p style="margin-top: 2px;">By El Jefe</p>
 
     <p style="font-size: 0.8em;margin-top: 2px;">
         <span style="opacity: 0.8;">v{$version.replace(/\.0$/, "")}</span>

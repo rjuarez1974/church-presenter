@@ -1,6 +1,6 @@
 # Church Presenter
 
-Church presentation software by R. Juarez.
+Church presentation software by El Jefe.
 
 This is a modified version of [FreeShow](https://github.com/ChurchApps/FreeShow) 1.6.8 by ChurchApps,
 changed in December 2026 and shared under the same GPL-3.0 license (see LICENSE).
