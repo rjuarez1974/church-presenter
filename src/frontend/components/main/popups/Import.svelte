@@ -10,6 +10,9 @@
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import Tip from "../Tip.svelte"
+    import { claudeStatus, refreshClaudeStatus } from "../../../utils/claude"
+
+    refreshClaudeStatus()
 
     let mode = $popupData.mode
     popupData.set({})
@@ -259,6 +262,13 @@
         <Icon id="paste" size={1.2} white />
         {translateText("formats.clipboard")}
     </MaterialButton>
+
+    {#if $claudeStatus.ready}
+        <MaterialButton style="margin-top: 5px;" variant="outlined" on:click={() => activePopup.set("song_photo")}>
+            <Icon id="image" size={1.2} white />
+            Add song from photo
+        </MaterialButton>
+    {/if}
 
     <HRule title="settings.media_import" />
 

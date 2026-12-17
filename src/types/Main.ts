@@ -429,6 +429,7 @@ export type Popups =
     | "find_replace"
     | "spelling"
     | "claude_check"
+    | "song_photo"
     | "timer"
     | "variable"
     | "interaction_input"

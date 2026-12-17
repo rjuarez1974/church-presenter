@@ -23,6 +23,7 @@ import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
 import CleaningUtility from "../components/main/popups/CleaningUtility.svelte"
 import ClaudeCheck from "../components/main/popups/ClaudeCheck.svelte"
+import SongPhoto from "../components/main/popups/SongPhoto.svelte"
 import CloudMethod from "../components/main/popups/CloudMethod.svelte"
 import CloudS3 from "../components/main/popups/CloudS3.svelte"
 import CloudSync from "../components/main/popups/CloudSync.svelte"
@@ -128,6 +129,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     find_replace: FindReplace,
     spelling: Spelling,
     claude_check: ClaudeCheck,
+    song_photo: SongPhoto,
     timer: Timer,
     variable: Variable,
     interaction_input: InteractionInput,

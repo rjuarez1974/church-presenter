@@ -4,13 +4,13 @@ import { getStoreValue, setStoreValue } from "../../data/store"
 import { fetchRequest } from "../../utils/requests"
 import { getAiKey } from "../setup/aiKeys"
 
-const API_URL = "https://api.anthropic.com/v1/messages"
-const CHECK_MODEL = "claude-opus-5-5"
+export const API_URL = "https://api.anthropic.com/v1/messages"
+export const CHECK_MODEL = "claude-opus-5-5"
 // the cheapest model: a one-token request is enough to see if the key can spend
 const PING_MODEL = "claude-haiku-5-5"
 const STATUS_AGE = 10 * 60 * 1000
 
-const headers = (key: string) => ({ "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" })
+export const headers = (key: string) => ({ "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" })
 
 const SYSTEM_PROMPT = `You proofread worship song lyrics that a church is about to project on a screen.
 You are given numbered lines, with a heading before each slide.
@@ -37,7 +37,7 @@ const SCHEMA = {
     additionalProperties: false
 }
 
-function describeError(err: any): string {
+export function describeError(err: any): string {
     const status = err?.response?.status
     const message: string = err?.response?.data?.error?.message || ""
     if (/credit balance|billing/i.test(message) || status === 402) return "The Claude account has no money left. Add credit at platform.claude.com."

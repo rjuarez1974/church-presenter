@@ -58,6 +58,8 @@
                                 <h2 style="font-size: 1.3em;margin-top: -2px;">
                                     {#if popupId === "spelling"}
                                         Check spelling
+                                    {:else if popupId === "song_photo"}
+                                        Add song from photo
                                     {:else if popupId === "claude_check"}
                                         Check with Claude
                                     {:else if $popupData?.popupTitle}
