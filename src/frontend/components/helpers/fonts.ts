@@ -2,6 +2,7 @@ import { get } from "svelte/store"
 import type { DropdownOptions } from "../../../types/Input"
 import type { CustomFont } from "../../../types/Show"
 import { customFonts, special } from "../../stores"
+import { unwrapEot } from "./eot"
 import { sortByName } from "./array"
 
 interface Family {
@@ -275,7 +276,7 @@ async function loadLocalFont(font: CustomFont) {
         const fileUrl = filePathToURL(font.path)
 
         const response = await fetch(fileUrl)
-        const arrayBuffer = await response.arrayBuffer()
+        const arrayBuffer = unwrapEot(await response.arrayBuffer())
         const fontData = extractFontInfo(arrayBuffer)
         if (!fontData?.family) throw new Error("Unknown font format")
 

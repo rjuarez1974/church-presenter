@@ -6,6 +6,7 @@ import { checkName } from "../../components/helpers/show"
 import { activePopup, alertMessage, drawerTabsData } from "../../stores"
 import { translateText } from "../../utils/language"
 import { createCategory, setTempShows } from "../importHelpers"
+import { getEmbeddedFonts } from "./embeddedFonts"
 import { PowerPointPackage } from "./PowerPointHelper"
 
 // missing charts/SmartArt
@@ -37,8 +38,7 @@ export function convertPowerpoint(files: any[]) {
 
             // load font faces
             const contentPaths = content.contentPaths || {}
-            // loadAllFonts(contentPaths)
-            const fonts = getAllFontNames(contentPaths)
+            const fonts = getEmbeddedFonts(content, contentPaths)
 
             const convertedSlides = pkg.getSlides()
             let slides: { [key: string]: Slide } = {}
@@ -111,22 +111,3 @@ function getCoreProperties(json: any): { [key: string]: string } | null {
     return values
 }
 
-function getAllFontNames(contentPaths: Record<string, string>) {
-    const fontNames: { name: string; path: string }[] = []
-    Object.keys(contentPaths).forEach((key) => {
-        if (key.startsWith("ppt/fonts/") && key.endsWith(".fntdata")) {
-            const fileName = key.slice(key.lastIndexOf("/") + 1)
-            const match = fileName.match(/^(.+?)-?(regular|bold|italic|boldItalic)?\.fntdata$/i)
-            if (match) {
-                const name = spaceOnUppercase(match[1])
-                fontNames.push({ name, path: contentPaths[key] })
-            }
-        }
-    })
-    return fontNames
-}
-
-function spaceOnUppercase(str: string) {
-    // should not have space if there are multiple uppercase in a row (e.g., "PT Sans" not "P T Sans")
-    return str.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
-}
