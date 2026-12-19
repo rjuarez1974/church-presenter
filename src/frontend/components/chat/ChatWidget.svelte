@@ -3,18 +3,16 @@
     import { fade, fly } from "svelte/transition"
     import { Main } from "../../../types/IPC/Main"
     import { requestMain } from "../../IPC/main"
-    import { ai, connections, disabledServers, ports } from "../../stores"
+    import { connections, disabledServers, ports } from "../../stores"
     import { translateText } from "../../utils/language"
-    import { chatMessages, chatOpen, chatToast, dismissChatToast, markAllChatRead, respondToChatMessage, sendOutgoingChatMessage } from "./chat"
+    import { chatMessages, chatOpen, chatToast, respondToChatMessage, sendOutgoingChatMessage, toggleChat as toggleChatOpen } from "./chat"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Center from "../system/Center.svelte"
     import ChatView from "./ChatView.svelte"
 
-    $: unreadCount = $chatMessages.filter((m) => !m.read && m.direction === "incoming").length
     $: hasMessages = $chatMessages.length > 0
     $: stageConnected = Object.keys($connections.STAGE || {}).length > 0
-    $: aiOffset = Boolean($ai.enabled)
 
     $: sharedMessages = $chatMessages.map((msg) => ({
         id: msg.id,
@@ -50,15 +48,7 @@
 
     function toggleChat() {
         showQr = false
-
-        chatOpen.update((v) => {
-            const next = !v
-            if (next) {
-                markAllChatRead()
-                dismissChatToast()
-            }
-            return next
-        })
+        toggleChatOpen()
     }
 </script>
 
@@ -66,7 +56,7 @@
 
 <!-- Incoming message pill sliding out to the left of the closed bubble (matching AI SmartAction) -->
 {#if !$chatOpen && $chatToast}
-    <div class="chat-toast" class:ai-offset={aiOffset} transition:fly={{ x: 45 + 62 / 2, duration: 200 }} on:click={toggleChat} role="button" tabindex="0" on:keydown={(e) => e.key === "Enter" && toggleChat()}>
+    <div class="chat-toast" transition:fly={{ y: -20, duration: 200 }} on:click={toggleChat} role="button" tabindex="0" on:keydown={(e) => e.key === "Enter" && toggleChat()}>
         <div class="toast-content">
             <div class="toast-body">
                 <span class="sender">{$chatToast.sender}:</span>
@@ -85,15 +75,9 @@
     </div>
 {/if}
 
-<div class="chat-widget {$chatOpen ? 'is-open' : 'is-closed'}" class:ai-offset={aiOffset}>
-    {#if !$chatOpen}
-        <button class="chat-fab" on:click={toggleChat} data-title={translateText("main.open: <b>chat.chat</b>")}>
-            <Icon id="message" size={1.35} white />
-            {#if unreadCount > 0}
-                <span class="badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
-            {/if}
-        </button>
-    {:else}
+<!-- the button that opens it is in the top bar (Top.svelte) -->
+{#if $chatOpen}
+<div class="chat-widget is-open">
         <div class="modal-view" transition:fade={{ duration: 100 }}>
             <div class="card-header">
                 <div class="header-title">
@@ -141,8 +125,8 @@
                 </ChatView>
             {/if}
         </div>
-    {/if}
 </div>
+{/if}
 
 <style>
     .qr-panel {
@@ -195,23 +179,10 @@
             transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .chat-widget.is-closed {
-        bottom: 45px;
-        right: 45px;
-        width: 62px;
-        height: 62px;
-        border-radius: 50%;
-        transform: translate(0, 0);
-        overflow: visible;
-    }
-
-    .chat-widget.is-closed.ai-offset {
-        right: 120px;
-    }
-
+    /* opens under the chat button in the top bar */
     .chat-widget.is-open {
-        bottom: 45px;
-        right: 45px;
+        top: 90px;
+        left: 15px;
         width: 360px;
         height: 460px;
         max-width: 90vw;
@@ -220,51 +191,10 @@
         transform: translate(0, 0);
     }
 
-    .chat-widget.is-open.ai-offset {
-        right: 120px;
-    }
-
-    .chat-fab {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        border: none;
-        background: transparent;
-        color: var(--text);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: transform 0.12s ease;
-    }
-
-    .chat-fab:hover {
-        transform: scale(1.06);
-    }
-
-    .badge {
-        position: absolute;
-        top: -2px;
-        right: -2px;
-        min-width: 20px;
-        height: 20px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background-color: var(--secondary);
-        color: var(--secondary-text, #fff);
-        font-size: 0.75em;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
     .chat-toast {
         position: fixed;
-        right: calc(45px + (62px / 2));
-        bottom: calc(45px + (62px / 2));
-        transform: translateY(50%);
+        top: 90px;
+        left: 15px;
         z-index: 4998;
         max-width: 60vw;
         background-color: var(--primary-darker);
@@ -275,16 +205,11 @@
         filter: drop-shadow(0 8px 25px rgba(0, 0, 0, 0.5));
     }
 
-    .chat-toast.ai-offset {
-        right: calc(120px + (62px / 2));
-    }
-
     .toast-content {
         display: flex;
         align-items: center;
         gap: 8px;
         padding: 8px 12px;
-        margin-right: calc((62px / 2) - 4px);
     }
 
     .toast-body {

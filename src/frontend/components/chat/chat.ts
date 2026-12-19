@@ -137,3 +137,14 @@ export function markAllChatRead() {
 export function getChatMessages() {
     return get(chatMessages)
 }
+
+// opens or closes the chat (from the button in the top bar)
+export function toggleChat() {
+    chatOpen.update((open) => {
+        if (!open) {
+            markAllChatRead()
+            dismissChatToast()
+        }
+        return !open
+    })
+}
