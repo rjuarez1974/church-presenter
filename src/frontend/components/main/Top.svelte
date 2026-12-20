@@ -1,6 +1,5 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { chatMessages, chatOpen, toggleChat } from "../chat/chat"
     import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
@@ -13,8 +12,6 @@
     import TopButton from "../inputs/TopButton.svelte"
 
     export let isWindows = false
-
-    $: unreadChat = $chatMessages.filter((m) => !m.read && m.direction === "incoming").length
 
     $: show = $shows[$activeShow?.id || ""]
     $: showProfile = profile?.access.shows || {}
@@ -120,10 +117,6 @@
         {/if}
         <!-- logo -->
         <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.5em;white-space: nowrap;">Church Presenter</h1>
-        <button class="chat" class:open={$chatOpen} title="Chat with phones and tablets" on:click={toggleChat}>
-            <Icon id="message" size={1.2} />
-            {#if unreadChat > 0}<b class="unread">{unreadChat > 99 ? "99+" : unreadChat}</b>{/if}
-        </button>
         <!-- <div class="logo">
             <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
             <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
@@ -225,42 +218,6 @@
         z-index: 2;
         -webkit-app-region: drag;
     } */
-
-    button.chat {
-        position: relative;
-        align-self: center;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        margin-inline-end: 8px;
-        padding: 0;
-        border-radius: 50%;
-        border: none;
-        background: none;
-        color: var(--text);
-        cursor: pointer;
-    }
-    button.chat:hover,
-    button.chat.open {
-        background-color: var(--primary-lighter);
-    }
-    button.chat .unread {
-        position: absolute;
-        top: -3px;
-        inset-inline-end: -3px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 4px;
-        border-radius: 999px;
-        background-color: var(--secondary);
-        color: var(--secondary-text, #fff);
-        font-size: 0.65em;
-        line-height: 16px;
-        text-align: center;
-    }
 
     button.screen {
         display: flex;

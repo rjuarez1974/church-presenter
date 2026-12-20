@@ -138,7 +138,7 @@ export function getChatMessages() {
     return get(chatMessages)
 }
 
-// opens or closes the chat (from the button in the top bar)
+// the one place that opens or closes the chat: the top bar button, the close button and Escape all use it
 export function toggleChat() {
     chatOpen.update((open) => {
         if (!open) {

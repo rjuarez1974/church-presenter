@@ -4,7 +4,6 @@
     import DrawTabs from "./components/draw/DrawTabs.svelte"
     import Navigation from "./components/edit/Navigation.svelte"
     import LazyLoad from "./components/helpers/LazyLoad.svelte"
-    import ChatWidget from "./components/chat/ChatWidget.svelte"
     import ProfileChangerMenu from "./components/main/ProfileChangerMenu.svelte"
     import Top from "./components/main/Top.svelte"
     import Preview from "./components/output/preview/Preview.svelte"
@@ -123,7 +122,6 @@
         <ProfileChangerMenu />
     {/if}
 
-    <ChatWidget />
     {#if $ai.enabled}
         <AiFloating />
     {/if}

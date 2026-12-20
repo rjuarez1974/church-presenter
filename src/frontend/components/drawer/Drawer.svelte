@@ -9,6 +9,8 @@
     import { getNormalizedKey, shouldOpenReplace } from "../../utils/shortcuts"
     import { isTypingTarget } from "../../utils/shortcutsHelper"
     import { drawerTabs } from "../../values/tabs"
+    import ChatWidget from "../chat/ChatWidget.svelte"
+    import { chatMessages, chatOpen, toggleChat } from "../chat/chat"
     import Content from "../drawer/Content.svelte"
     import Navigation from "../drawer/Navigation.svelte"
     import { keysToID } from "../helpers/array"
@@ -233,6 +235,8 @@
 
     $: if ($activeShow?.type === undefined || $activeShow?.type === "show") previousShow.set(JSON.stringify($activeShow))
 
+    $: unreadChat = $chatMessages.filter((m) => !m.read && m.direction === "incoming").length
+
     $: tabs = keysToID(drawerTabs)
 
     let searchActive = false
@@ -281,6 +285,18 @@
                 {/if}
             {/each}
         </span>
+
+        <!-- the chat panel and new-message pop-up anchor to this -->
+        <div class="chat" on:mousedown|stopPropagation on:click|stopPropagation role="none">
+            <MaterialButton style="border-radius: 0;border-bottom: 2px solid var(--primary);padding: 0.2em 0.8em;" title={translateText("chat.chat", $dictionary)} isActive={$chatOpen} on:click={toggleChat}>
+                <div class="icon">
+                    <Icon id="message" size={1.3} white={$chatOpen} />
+                    {#if unreadChat > 0}<b class="unread">{unreadChat > 99 ? "99+" : unreadChat}</b>{/if}
+                </div>
+                {#if !$labelsDisabled && !$focusMode}<span><T id="chat.chat" /></span>{/if}
+            </MaterialButton>
+            <ChatWidget />
+        </div>
 
         <input bind:this={searchElem} class:hidden={!searchActive && !searchValue.length} class="search edit drawer_search" type="text" placeholder={translateText("main.search...", $dictionary)} bind:value={searchValue} on:input={search} on:keydown={searchKeydown} use:selectTextOnFocus />
         {#if !searchActive && !searchValue.length}
@@ -358,6 +374,31 @@
         width: 100%;
         height: 4px;
         cursor: ns-resize;
+    }
+
+    /* pushed to the right, next to the search */
+    .chat {
+        position: relative;
+        display: flex;
+        margin-inline-start: auto;
+    }
+    .chat .icon {
+        position: relative;
+        display: flex;
+    }
+    .chat .unread {
+        position: absolute;
+        top: -6px;
+        inset-inline-end: -8px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: var(--secondary);
+        color: var(--secondary-text, #fff);
+        font-size: 0.65em;
+        line-height: 16px;
+        text-align: center;
     }
 
     .top .tabs {

@@ -1,11 +1,12 @@
 <script lang="ts">
     import qrcode from "qrcode-generator"
+    import { onDestroy } from "svelte"
     import { fade, fly } from "svelte/transition"
     import { Main } from "../../../types/IPC/Main"
     import { requestMain } from "../../IPC/main"
     import { connections, disabledServers, ports } from "../../stores"
     import { translateText } from "../../utils/language"
-    import { chatMessages, chatOpen, chatToast, respondToChatMessage, sendOutgoingChatMessage, toggleChat as toggleChatOpen } from "./chat"
+    import { chatMessages, chatOpen, chatToast, respondToChatMessage, sendOutgoingChatMessage, toggleChat } from "./chat"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import Center from "../system/Center.svelte"
@@ -46,17 +47,88 @@
     // show the code by itself until there is someone to talk to
     $: qrVisible = showQr || (!stageConnected && !hasMessages)
 
-    function toggleChat() {
-        showQr = false
-        toggleChatOpen()
+    // ----- floating window: drag it by the title bar, it remembers where you left it -----
+    const POSITION_KEY = "chatPanelPosition"
+    let panel: HTMLElement | undefined
+    let position: { x: number; y: number } | null = null
+    let dragging: { dx: number; dy: number } | null = null
+
+    function clamp(x: number, y: number) {
+        const width = panel?.offsetWidth || 360
+        const height = panel?.offsetHeight || 460
+        // the top bar (and the Windows menu bar above it) stays in front, so the window stops below it
+        const top = Math.max(0, document.querySelector(".top")?.getBoundingClientRect().bottom || 0)
+        return { x: Math.min(Math.max(0, x), Math.max(0, window.innerWidth - width)), y: Math.min(Math.max(top, y), Math.max(top, window.innerHeight - height)) }
     }
+
+    // first shown: where it was left last time, or just above the chat button
+    function place(node: HTMLElement) {
+        panel = node
+        // note where the button is, then move to the top of the page so nothing (like the round + button) can sit over it
+        const anchor = node.parentElement?.getBoundingClientRect()
+        document.body.appendChild(node)
+        let saved: { x: number; y: number } | null = null
+        try {
+            saved = JSON.parse(localStorage.getItem(POSITION_KEY) || "null")
+        } catch (err) {
+            saved = null
+        }
+
+        if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+            position = clamp(saved.x, saved.y)
+        } else {
+            position = anchor ? clamp(anchor.right - node.offsetWidth, anchor.top - node.offsetHeight - 4) : clamp(window.innerWidth, window.innerHeight)
+        }
+        return {
+            destroy() {
+                panel = undefined
+                // it was moved out of the bottom row, so it has to remove itself when that row goes away
+                node.remove()
+            }
+        }
+    }
+
+    function startDrag(e: PointerEvent) {
+        if (e.button !== 0 || !position || (e.target as HTMLElement).closest("button")) return
+        dragging = { dx: e.clientX - position.x, dy: e.clientY - position.y }
+        try {
+            ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        } catch (err) {
+            // keeps following the mouse over the header either way
+        }
+    }
+
+    function moveDrag(e: PointerEvent) {
+        if (dragging) position = clamp(e.clientX - dragging.dx, e.clientY - dragging.dy)
+    }
+
+    function endDrag() {
+        if (!dragging) return
+        dragging = null
+        try {
+            localStorage.setItem(POSITION_KEY, JSON.stringify(position))
+        } catch (err) {
+            // not remembering the spot is fine
+        }
+    }
+
+    // keep it on screen if the window gets smaller
+    function keepOnScreen() {
+        if (position) position = clamp(position.x, position.y)
+    }
+
+    // the bottom row is only there on some pages, so the panel closes with it
+    onDestroy(() => chatOpen.set(false))
+
+    // reopening starts on the conversation, not the QR code
+    $: if (!$chatOpen) showQr = false
 </script>
 
-<svelte:window on:keydown={(e) => $chatOpen && e.key === "Escape" && toggleChat()} />
+<svelte:window on:keydown={(e) => $chatOpen && e.key === "Escape" && toggleChat()} on:resize={keepOnScreen} />
 
 <!-- Incoming message pill sliding out to the left of the closed bubble (matching AI SmartAction) -->
 {#if !$chatOpen && $chatToast}
-    <div class="chat-toast" transition:fly={{ y: -20, duration: 200 }} on:click={toggleChat} role="button" tabindex="0" on:keydown={(e) => e.key === "Enter" && toggleChat()}>
+    <div class="chat-toast" transition:fly={{ y: 20, duration: 200 }} on:click={toggleChat} role="button" tabindex="0" on:keydown={(e) => e.key === "Enter" && toggleChat()}>
         <div class="toast-content">
             <div class="toast-body">
                 <span class="sender">{$chatToast.sender}:</span>
@@ -75,11 +147,11 @@
     </div>
 {/if}
 
-<!-- the button that opens it is in the top bar (Top.svelte) -->
+<!-- the button that opens it is in the bottom tab row (Drawer.svelte) -->
 {#if $chatOpen}
-<div class="chat-widget is-open">
+    <div class="chat-widget" class:placed={!!position} class:dragging style={position ? `left: ${position.x}px; top: ${position.y}px;` : ""} use:place>
         <div class="modal-view" transition:fade={{ duration: 100 }}>
-            <div class="card-header">
+            <div class="card-header" on:pointerdown={startDrag} on:pointermove={moveDrag} on:pointerup={endDrag} on:pointercancel={endDrag} role="presentation">
                 <div class="header-title">
                     <Icon id="message" size={1} white />
                     <span>{translateText("chat.chat")}</span>
@@ -161,42 +233,40 @@
         user-select: text;
     }
 
+    /* a floating window: placed above the chat button the first time, then wherever you drag it */
     .chat-widget {
-        position: fixed;
-        z-index: 5000;
-        background-color: var(--primary-darker);
-        border: 1px solid var(--primary-lighter);
-        box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
-        overflow: hidden;
-        transition:
-            top 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            left 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            right 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            bottom 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            border-radius 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
+        --chat-width: 360px;
+        --chat-height: 460px;
 
-    /* opens under the chat button in the top bar */
-    .chat-widget.is-open {
-        top: 90px;
-        left: 15px;
-        width: 360px;
-        height: 460px;
+        position: fixed;
+        visibility: hidden; /* until it has been placed, so it never flashes in the corner */
+        z-index: 5000;
+        width: var(--chat-width);
+        height: var(--chat-height);
         max-width: 90vw;
         max-height: 75vh;
+
+        background-color: var(--primary-darker);
+        border: 1px solid var(--primary-lighter);
         border-radius: 16px;
-        transform: translate(0, 0);
+        box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+        overflow: hidden;
+    }
+    .chat-widget.placed {
+        visibility: visible;
+    }
+    .chat-widget.dragging {
+        box-shadow: 0 12px 36px rgb(0 0 0 / 0.55);
+        user-select: none;
     }
 
     .chat-toast {
-        position: fixed;
-        top: 90px;
-        left: 15px;
+        position: absolute;
+        bottom: calc(100% + 4px);
+        inset-inline-end: 0;
         z-index: 4998;
-        max-width: 60vw;
+        width: max-content;
+        max-width: min(320px, 90vw);
         background-color: var(--primary-darker);
         color: var(--text);
         border: 1.5px solid var(--secondary);
@@ -239,12 +309,18 @@
     }
 
     .card-header {
+        cursor: grab;
+        touch-action: none;
         padding: 5px 10px 5px 15px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         border-bottom: 1px solid var(--primary-lighter);
         background-color: var(--primary-darkest);
+    }
+
+    .chat-widget.dragging .card-header {
+        cursor: grabbing;
     }
 
     .header-title {
