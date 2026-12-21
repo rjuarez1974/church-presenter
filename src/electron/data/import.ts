@@ -10,6 +10,7 @@ import { sendToMain } from "../IPC/main"
 import { pptToShow } from "../output/ppt/pptToShow"
 import { asyncPool, doesPathExist, getDataFolderPath, getExtension, readFileAsync, readFileBufferAsync, toUnix } from "../utils/files"
 import { detectFileType } from "./bibleDetecter"
+import { readSspss } from "./sspssImport"
 import { filePathHashCode } from "./thumbnails"
 import { decompressZip, decompressZipStream, isZip } from "./zip"
 
@@ -137,6 +138,17 @@ export async function importShow(id: string, files: string[] | null) {
         // TXT | FreeShow | ProPresenter | VidoePsalm | OpenLP | OpenSong | XML Bible | Lessons.church
         await asyncPool(20, files, async (file) => {
             // SongShow Plus files are binary
+            // (slideshows, .sspss, hold pictures and text boxes and are read here, not in the app)
+            if (id === "songshowplus" && /\.sspss$/i.test(file)) {
+                try {
+                    data.push(await readSspss(file))
+                } catch (err) {
+                    console.error("Error reading slideshow:", (err as Error).stack)
+                    data.push({ content: "", path: file, name: getFileName(file), extension: "sspss" })
+                }
+                return
+            }
+
             const batchData = await readFile(file, id === "songshowplus" ? "base64" : "utf8", id)
             data.push(batchData)
         })

@@ -7,21 +7,33 @@ import { activePopup, alertMessage } from "../stores"
 import { newToast } from "../utils/common"
 import { translateText } from "../utils/language"
 import { createCategory, setTempShows } from "./importHelpers"
+import type { SspssShow } from "../../types/Sspss"
 import { orderedSections, parseSbSong, type SbSong } from "./songshowplusParse"
+import { sspssToShow } from "./songshowplusSlides"
 
-export function convertSongShowPlus(data: { content: string; name?: string }[]) {
+export function convertSongShowPlus(data: { content: string; name?: string; extension?: string }[]) {
     activePopup.set("alert")
     alertMessage.set("popup.importing")
 
-    const categoryId = createCategory("SongShow Plus")
+    const categoryId = data?.some((a) => a.extension !== "sspss") ? createCategory("SongShow Plus") : ""
 
     // set timeout to allow popup to open
     setTimeout(() => {
         const tempShows: any[] = []
         const failed: string[] = []
 
-        data?.forEach(({ content, name }) => {
+        const missing: string[] = []
+        const slideshowCategory = data?.some((a) => a.extension === "sspss") ? createCategory("SongShow Plus Slides", "presentation") : ""
+
+        data?.forEach(({ content, name, extension }) => {
             try {
+                if (extension === "sspss") {
+                    const slideshow: SspssShow = JSON.parse(content)
+                    tempShows.push({ id: uid(), show: sspssToShow(slideshow, name || "", slideshowCategory) })
+                    missing.push(...slideshow.missing)
+                    return
+                }
+
                 const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0))
                 tempShows.push({ id: uid(), show: toShow(parseSbSong(bytes), name || "", categoryId) })
             } catch (err) {
@@ -32,7 +44,8 @@ export function convertSongShowPlus(data: { content: string; name?: string }[]) 
 
         if (tempShows.length) setTempShows(tempShows, { suppressFinishedToast: !!failed.length })
         else activePopup.set(null)
-        if (failed.length) newToast(`Could not read ${failed.length} song(s): ${failed.slice(0, 5).join(", ")}`)
+        if (failed.length) newToast(`Could not read ${failed.length} file(s): ${failed.slice(0, 5).join(", ")}`)
+        if (missing.length) newToast(`${missing.length} picture(s) were not inside the slideshow and could not be found: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "..." : ""}. Copy SongShow Plus's Images folder next to the file and import again.`)
     }, 50)
 }
 

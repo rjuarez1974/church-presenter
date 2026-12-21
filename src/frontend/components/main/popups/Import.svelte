@@ -54,7 +54,7 @@
         { name: "Quelea", extensions: ["xml", "qsp"], id: "quelea" },
         { name: "SoftProjector", extensions: ["sps"], id: "softprojector" },
         { name: "Songbeamer", extensions: ["sng"], id: "songbeamer" },
-        { name: "SongShow Plus", extensions: ["sbsong"], id: "songshowplus" },
+        { name: "SongShow Plus", extensions: ["sbsong", "sspss"], id: "songshowplus", tutorial: "Songs are <b>.sbsong</b> files and slideshows are <b>.sspss</b> files. Pictures inside a slideshow come along. Pictures it only points to are found if the <b>Images</b> folder is next to (or above) the file." },
         { name: "Easyslides", extensions: ["xml"], id: "easyslides" },
         { name: "VerseVIEW", extensions: ["xml"], id: "verseview" }
     ]
