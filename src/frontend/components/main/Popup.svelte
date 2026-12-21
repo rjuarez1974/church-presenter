@@ -60,6 +60,8 @@
                                         Check spelling
                                     {:else if popupId === "song_photo"}
                                         Add song from photo
+                                    {:else if popupId === "songbook"}
+                                        Import songbook
                                     {:else if popupId === "claude_check"}
                                         Check with Claude
                                     {:else if $popupData?.popupTitle}

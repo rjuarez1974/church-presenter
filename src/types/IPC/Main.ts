@@ -1,3 +1,4 @@
+import type { SongbookResult } from "../ai/Songbook"
 import type { SongPhotoResult } from "../ai/SongPhoto"
 import type { ClaudeStatus, SongCheckResult } from "../ai/SongCheck"
 import type { Display } from "electron"
@@ -210,6 +211,7 @@ export enum Main {
     CLAUDE_SET_KEY = "CLAUDE_SET_KEY",
     CLAUDE_CHECK_SONG = "CLAUDE_CHECK_SONG",
     CLAUDE_READ_PHOTOS = "CLAUDE_READ_PHOTOS",
+    CLAUDE_READ_SONGBOOK = "CLAUDE_READ_SONGBOOK",
     CONVERT_HEIC = "CONVERT_HEIC",
     AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
 }
@@ -338,6 +340,7 @@ export interface MainSendPayloads {
     [Main.CLAUDE_SET_KEY]: { key: string }
     [Main.CLAUDE_CHECK_SONG]: { text: string }
     [Main.CLAUDE_READ_PHOTOS]: { images: string[] }
+    [Main.CLAUDE_READ_SONGBOOK]: { images: string[] }
     [Main.CONVERT_HEIC]: { data: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
 }
@@ -460,6 +463,7 @@ export interface MainReturnPayloads {
     [Main.CLAUDE_SET_KEY]: Promise<ClaudeStatus>
     [Main.CLAUDE_CHECK_SONG]: Promise<SongCheckResult>
     [Main.CLAUDE_READ_PHOTOS]: Promise<SongPhotoResult>
+    [Main.CLAUDE_READ_SONGBOOK]: Promise<SongbookResult>
     [Main.CONVERT_HEIC]: Promise<{ data: string }>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
 }

@@ -268,6 +268,10 @@
             <Icon id="image" size={1.2} white />
             Add song from photo
         </MaterialButton>
+        <MaterialButton style="margin-top: 5px;" variant="outlined" on:click={() => activePopup.set("songbook")}>
+            <Icon id="image" size={1.2} white />
+            Import songbook (big PDF)
+        </MaterialButton>
     {/if}
 
     <HRule title="settings.media_import" />
