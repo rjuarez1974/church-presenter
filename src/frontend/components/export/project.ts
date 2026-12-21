@@ -35,6 +35,8 @@ export async function exportProject(project: Project, projectId: string, savePat
     // project items
     const getProjectItems = {
         show: (showRef: ProjectShowRef) => {
+            // a project can still list a show that has since been deleted: skip it instead of breaking the whole export
+            if (!get(showsCache)[showRef.id]) return
             shows[showRef.id] = clone(get(showsCache)[showRef.id])
 
             const refs = _show(showRef.id).layouts().ref()
@@ -118,6 +120,7 @@ export async function exportProject(project: Project, projectId: string, savePat
 
     const rawText =
         Object.values(shows)
+            .filter(Boolean)
             .map((show) => getSlidesText(show.slides || {}))
             .join("") +
         Object.values(overlays)

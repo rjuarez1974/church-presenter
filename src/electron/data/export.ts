@@ -92,11 +92,11 @@ export function startExport(_e: Electron.IpcMainEvent, msg: Message) {
 
 // only open once per session
 let systemOpened = false
-function doneWritingFile(err: NodeJS.ErrnoException | null, exportFolder: string, toMain = true) {
+function doneWritingFile(err: NodeJS.ErrnoException | null, exportFolder: string, toMain = true, alwaysOpen = false) {
     let msg = "export.exported"
 
-    // open export location in system when completed
-    if (!err && !systemOpened) {
+    // open export location in system when completed (a project is made to be carried to another computer, so show where it went every time)
+    if (!err && (alwaysOpen || !systemOpened)) {
         openInSystem(exportFolder, true)
         systemOpened = true
     } else if (err) msg = err.toString()
@@ -308,7 +308,7 @@ export function exportProject(data: { type: "project"; name: string; file: any; 
     if (!files.length) {
         const exportPath = data.path ? data.path.replace(".project", "") : join(exportFolder, data.name)
         // export as plain JSON
-        writeFile(exportPath, ".project", JSON.stringify(data.file), "utf-8", (err) => doneWritingFile(err, data.path ? "" : exportFolder))
+        writeFile(exportPath, ".project", JSON.stringify(data.file), "utf-8", (err) => doneWritingFile(err, data.path ? "" : exportFolder, true, !data.path))
         return
     }
 
@@ -324,7 +324,8 @@ export function exportProject(data: { type: "project"; name: string; file: any; 
         (path, extension) => {
             return `${basename(path, extension)}__${filePathHashCode(path)}${extension}`
         },
-        !!data.path
+        !!data.path,
+        !data.path
     )
 }
 
@@ -364,7 +365,7 @@ export function exportOverlay(data: { file: { overlay: Overlay; files?: string[]
     compressWithMedia(files, data.file, data.name, customJSONExtensions.OVERLAY, exportFolder, (path) => basename(path))
 }
 
-function compressWithMedia(files: string[], fileData: any, name: string, extension: string, exportFolder: string, getFileName: (path: string, ext: string) => string, canOverwrite = false) {
+function compressWithMedia(files: string[], fileData: any, name: string, extension: string, exportFolder: string, getFileName: (path: string, ext: string) => string, canOverwrite = false, revealFolder = false) {
     const uniqueEntries = new Map<string, { name: string; content?: Buffer | string; filePath?: string }>()
     for (const filePath of files) {
         if (!fs.existsSync(filePath)) continue
@@ -380,7 +381,7 @@ function compressWithMedia(files: string[], fileData: any, name: string, extensi
     const filePath = canOverwrite ? join(exportFolder, name) + extension : getUniquePath(join(exportFolder, name), extension)
 
     compressToZip(entries, filePath)
-        .then(() => doneWritingFile(null, exportFolder))
+        .then(() => doneWritingFile(null, exportFolder, true, revealFolder))
         .catch((err) => doneWritingFile(err, exportFolder))
 }
 
