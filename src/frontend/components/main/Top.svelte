@@ -1,6 +1,6 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activeEdit, activePopup, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
@@ -128,6 +128,10 @@
         <TopButton id="stage" />
     </span>
     <span style="min-width: var(--navigation-width);justify-content: flex-end;">
+        <button class="screen" title="Make a slide of the people who need prayer" on:click={() => activePopup.set("prayer")}>
+            <Icon id="people" size={1} white />
+            <span>Prayer</span>
+        </button>
         {#each screens as screen}
             <button class="screen" class:on={screen.on} class:missing={!screen.ids.length} title={screen.ids.length ? `${screen.name} is ${screen.on ? "on. Click to turn it off" : "off. Click to turn it on"}` : `No ${screen.name} screen yet. Click to set one up`} on:click={() => toggleScreen(screen)}>
                 <Icon id={screen.icon} size={1} white />

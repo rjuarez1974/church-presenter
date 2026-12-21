@@ -1,0 +1,213 @@
+<script lang="ts">
+    import { createPrayerSlides } from "../../../converters/prayer"
+    import { MAX_PER_SLIDE, splitEvenly, type PrayerRequest } from "../../../converters/prayerText"
+    import { mediaExtensions } from "../../../values/extensions"
+    import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import MaterialFilePicker from "../../inputs/MaterialFilePicker.svelte"
+    import Icon from "../../helpers/Icon.svelte"
+
+    const SAVE_KEY = "prayerSettings"
+
+    type Row = PrayerRequest & { id: number }
+    let nextId = 1
+    const blank = (): Row => ({ id: nextId++, name: "", by: "", salvation: false, healing: false, hospital: false, other: "" })
+
+    // the background and title are kept for next week
+    function saved() {
+        try {
+            return JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")
+        } catch {
+            return {}
+        }
+    }
+    const before = saved()
+
+    let rows: Row[] = [blank(), blank(), blank(), blank(), blank()]
+    let background: string = before.background || ""
+    let darken: boolean = before.darken !== false
+    let title: string = before.title ?? "Prayer Requests"
+    let showName = `Prayer Requests ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
+    let listElement: HTMLElement
+
+    $: filled = rows.filter((a) => a.name.trim())
+    $: pageCount = splitEvenly(filled).length
+
+    function addRow(focusLast = false) {
+        rows = [...rows, blank()]
+        if (focusLast) setTimeout(() => listElement?.querySelectorAll<HTMLInputElement>(".name").item(rows.length - 1)?.focus(), 30)
+    }
+
+    function create() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ background, darken, title }))
+        } catch {}
+        createPrayerSlides(
+            filled.map(({ id, ...request }) => request),
+            { showName, title, background, darken }
+        )
+    }
+</script>
+
+<div class="main">
+    <p class="hint">Type each person who needs prayer. Tick what it is for. The slides are laid out for you, and a long list is split over several slides.</p>
+
+    <div class="grid header">
+        <span>Needs prayer</span>
+        <span>Requested by</span>
+        <span class="c">Salvation</span>
+        <span class="c">Healing</span>
+        <span class="c">In hospital</span>
+        <span>Other</span>
+        <span />
+    </div>
+
+    <div class="list" bind:this={listElement}>
+        {#each rows as row, i (row.id)}
+            <div class="grid">
+                <input class="name" bind:value={row.name} placeholder="Name" />
+                <input bind:value={row.by} placeholder="Who sent it" />
+                <label class="c"><input type="checkbox" bind:checked={row.salvation} aria-label="Salvation" /></label>
+                <label class="c"><input type="checkbox" bind:checked={row.healing} aria-label="Healing" /></label>
+                <label class="c"><input type="checkbox" bind:checked={row.hospital} aria-label="In hospital" /></label>
+                <input bind:value={row.other} placeholder="e.g. surgery" on:keydown={(e) => e.key === "Enter" && i === rows.length - 1 && addRow(true)} />
+                <button class="remove" title="Remove this row" on:click={() => (rows = rows.length > 1 ? rows.filter((a) => a.id !== row.id) : [blank()])}>
+                    <Icon id="close" size={1} white />
+                </button>
+            </div>
+        {/each}
+    </div>
+
+    <div class="buttons left">
+        <MaterialButton variant="outlined" on:click={() => addRow(true)}>
+            <Icon id="add" right white />
+            Add another person
+        </MaterialButton>
+    </div>
+
+    <div class="options">
+        <label>Slide title <input bind:value={title} placeholder="Prayer Requests" /></label>
+        <label>Name of the show <input bind:value={showName} /></label>
+        <div class="picker">
+            <span>Background</span>
+            <MaterialFilePicker label="" noLabel={false} value={background} title="Choose a background" filter={{ name: "Pictures and videos", extensions: mediaExtensions }} on:change={(e) => (background = e.detail)} allowEmpty />
+            {#if background}<button class="link" on:click={() => (background = "")}>No background</button>{/if}
+        </div>
+        <label class="inline"><input type="checkbox" bind:checked={darken} disabled={!background} /> Darken the background so the words are easy to read</label>
+    </div>
+
+    <div class="buttons">
+        <span class="summary">
+            {#if filled.length}
+                {filled.length} {filled.length === 1 ? "name" : "names"} on {pageCount} {pageCount === 1 ? "slide" : "slides"} (up to {MAX_PER_SLIDE} on each)
+            {:else}
+                Add at least one name
+            {/if}
+        </span>
+        <MaterialButton variant="contained" disabled={!filled.length} on:click={create}>
+            <Icon id="check" right white />
+            Make the slides
+        </MaterialButton>
+    </div>
+</div>
+
+<style>
+    .main {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(1000px, 80vw);
+    }
+    .hint {
+        white-space: normal;
+        opacity: 0.8;
+    }
+    .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) 80px 80px 90px minmax(0, 1.2fr) 34px;
+        gap: 8px;
+        align-items: center;
+    }
+    .header {
+        font-size: 0.85em;
+        opacity: 0.7;
+        padding: 0 2px;
+    }
+    .c {
+        text-align: center;
+        justify-self: center;
+    }
+    .list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 30vh;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+    input:not([type="checkbox"]) {
+        background-color: var(--primary-darker);
+        color: var(--text);
+        border: 1px solid var(--primary-lighter);
+        border-radius: 4px;
+        padding: 8px;
+        font: inherit;
+        min-width: 0;
+    }
+    input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--secondary);
+    }
+    .remove {
+        background: none;
+        border: none;
+        opacity: 0.5;
+        cursor: pointer;
+    }
+    .remove:hover {
+        opacity: 1;
+    }
+    .options {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid var(--primary-lighter);
+        padding-top: 10px;
+    }
+    .options > label,
+    .picker {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        align-items: center;
+        gap: 8px;
+    }
+    .picker {
+        grid-template-columns: 140px 1fr auto;
+    }
+    label.inline {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+    .link {
+        background: none;
+        border: none;
+        color: var(--text);
+        opacity: 0.7;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+    .buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    .buttons.left {
+        justify-content: flex-start;
+    }
+    .summary {
+        margin-right: auto;
+        opacity: 0.75;
+    }
+</style>

@@ -60,6 +60,8 @@
                                         Check spelling
                                     {:else if popupId === "song_photo"}
                                         Add song from photo
+                                    {:else if popupId === "prayer"}
+                                        Prayer request slides
                                     {:else if popupId === "songbook"}
                                         Import songbook
                                     {:else if popupId === "claude_check"}

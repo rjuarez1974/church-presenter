@@ -431,6 +431,7 @@ export type Popups =
     | "claude_check"
     | "song_photo"
     | "songbook"
+    | "prayer"
     | "timer"
     | "variable"
     | "interaction_input"
