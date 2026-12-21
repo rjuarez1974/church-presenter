@@ -1,5 +1,7 @@
 <script lang="ts">
     import { backgroundStartFolder, parentFolder, prayerSettings } from "../../../converters/prayerBackground"
+    import { updatePrayerSlides, type PrayerEdit } from "../../../converters/prayerEdit"
+    import { activePopup, popupData } from "../../../stores"
     import { createPrayerSlides } from "../../../converters/prayer"
     import { MAX_PER_SLIDE, splitEvenly, type PrayerRequest } from "../../../converters/prayerText"
     import { mediaExtensions } from "../../../values/extensions"
@@ -16,10 +18,13 @@
     // the background and title are kept for next week
     const before = prayerSettings()
 
-    let rows: Row[] = [blank(), blank(), blank(), blank(), blank()]
+    // set when the names of slides already made are being changed
+    const edit: PrayerEdit | undefined = $popupData.editPrayer
+
+    let rows: Row[] = edit ? [...edit.requests.map((a) => ({ ...a, id: nextId++ })), blank()] : [blank(), blank(), blank(), blank(), blank()]
     let background: string = before.background || ""
     let darken: boolean = before.darken !== false
-    let title: string = before.title ?? "Prayer Requests"
+    let title: string = edit ? edit.title : (before.title ?? "Prayer Requests")
     let showName = `Prayer Requests ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
     let listElement: HTMLElement
 
@@ -39,18 +44,26 @@
     }
 
     function create() {
+        const requests = filled.map(({ id, ...request }) => request)
+        if (edit) {
+            updatePrayerSlides(edit, requests, title)
+            activePopup.set(null)
+            popupData.set({})
+            return
+        }
+
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify({ background, backgroundFolder, darken, title }))
         } catch {}
         createPrayerSlides(
-            filled.map(({ id, ...request }) => request),
+            requests,
             { showName, title, background, darken }
         )
     }
 </script>
 
 <div class="main">
-    <p class="hint">Type each person who needs prayer. Tick what it is for. The slides are laid out for you, and a long list is split over several slides.</p>
+    <p class="hint">{#if edit}Change the list, then click Update the slides. The background stays as it is.{:else}Type each person who needs prayer. Tick what it is for. The slides are laid out for you, and a long list is split over several slides.{/if}</p>
 
     <div class="grid header">
         <span>Needs prayer</span>
@@ -87,6 +100,7 @@
 
     <div class="options">
         <label>Slide title <input bind:value={title} placeholder="Prayer Requests" /></label>
+        {#if !edit}
         <label>Name of the show <input bind:value={showName} /></label>
         <div class="picker">
             <span>Background</span>
@@ -94,6 +108,7 @@
             {#if background}<button class="link" on:click={() => (background = "")}>No background</button>{/if}
         </div>
         <label class="inline"><input type="checkbox" bind:checked={darken} disabled={!background} /> Darken the background so the words are easy to read</label>
+        {/if}
     </div>
 
     <div class="buttons footer">
@@ -106,7 +121,7 @@
         </span>
         <MaterialButton variant="contained" disabled={!filled.length} on:click={create}>
             <Icon id="check" right white />
-            Make the slides
+            {edit ? "Update the slides" : "Make the slides"}
         </MaterialButton>
     </div>
 </div>

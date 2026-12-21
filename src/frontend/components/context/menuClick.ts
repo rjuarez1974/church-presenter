@@ -110,6 +110,7 @@ import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../helpers/clipboard"
 import { askBeforeDelete } from "../helpers/deleteWarning"
+import { editPrayerNames } from "../../converters/prayerEdit"
 import { choosePrayerBackground } from "../../converters/prayerBackground"
 import { history, redo, undo } from "../helpers/history"
 import { getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension, splitPath } from "../helpers/media"
@@ -344,6 +345,7 @@ const clickActions = {
         if (get(activePage) === "edit") refreshEditSlide.set(true)
     },
     delete_slide: (obj: ObjData) => clickActions.delete(obj),
+    prayer_edit: () => editPrayerNames(),
     prayer_background: () => choosePrayerBackground(),
     delete_group: (obj: ObjData) => clickActions.delete(obj),
     delete: (obj: ObjData) => {

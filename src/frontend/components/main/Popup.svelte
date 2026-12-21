@@ -63,7 +63,7 @@
                                     {:else if popupId === "delete_slide_warning"}
                                         Delete permanently?
                                     {:else if popupId === "prayer"}
-                                        Prayer request slides
+                                        {$popupData?.editPrayer ? "Edit prayer names" : "Prayer request slides"}
                                     {:else if popupId === "songbook"}
                                         Import songbook
                                     {:else if popupId === "claude_check"}

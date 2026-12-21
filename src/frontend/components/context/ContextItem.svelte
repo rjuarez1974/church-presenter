@@ -237,6 +237,9 @@
 
             hide = isNotMultiGroupSlide($selected.data, true)
         },
+        prayer_edit: () => {
+            hide = !isPrayerShow()
+        },
         prayer_background: () => {
             hide = !isPrayerShow()
         },

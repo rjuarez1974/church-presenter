@@ -135,3 +135,39 @@ export function fitSize(columns: PrayerRequest[][], boxWidth: number, boxHeight:
     }
     return min
 }
+
+// --- reading the names back off the slides, so the list can be edited ---
+const NEED_WORDS: { [word: string]: "salvation" | "healing" | "hospital" } = { salvation: "salvation", healing: "healing", "in hospital": "hospital" }
+
+/** turns the lines of one name column back into requests. Reads what is on the slide, so typed fixes are kept. */
+export function parseRequestLines(lines: { text?: { value?: string }[] }[]): PrayerRequest[] {
+    const requests: PrayerRequest[] = []
+    lines.forEach((a) => {
+        const runs = (a.text || []).map((run) => run.value || "")
+        const whole = runs.join("").replace(/\u00a0/g, " ").trim()
+        if (!whole) return
+
+        const by = /^requested by\s+(.*)$/i.exec(whole)
+        if (by && requests.length) {
+            requests[requests.length - 1].by = by[1].trim()
+            return
+        }
+
+        // the name is first, then a wide gap, then what it is for
+        const [name, ...rest] = whole.split(/\s{3,}/)
+        const request: PrayerRequest = { name: name.trim(), by: "", salvation: false, healing: false, hospital: false, other: "" }
+        const other: string[] = []
+        rest.join(" ")
+            .split("·")
+            .map((word) => word.trim())
+            .filter(Boolean)
+            .forEach((word) => {
+                const flag = NEED_WORDS[word.toLowerCase()]
+                if (flag) request[flag] = true
+                else other.push(word)
+            })
+        request.other = other.join(" · ")
+        requests.push(request)
+    })
+    return requests
+}

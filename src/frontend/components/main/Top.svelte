@@ -1,6 +1,11 @@
 <script lang="ts">
+    // a fresh list each time, not the one last being edited
+    function openPrayer() {
+        popupData.set({})
+        activePopup.set("prayer")
+    }
     import { slide } from "svelte/transition"
-    import { activeEdit, activePopup, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { popupData, activeEdit, activePopup, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, outputState, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
@@ -128,7 +133,7 @@
         <TopButton id="stage" />
     </span>
     <span style="min-width: var(--navigation-width);justify-content: flex-end;">
-        <button class="screen" title="Make a slide of the people who need prayer" on:click={() => activePopup.set("prayer")}>
+        <button class="screen" title="Make a slide of the people who need prayer" on:click={openPrayer}>
             <Icon id="people" size={1} white />
             <span>Prayer</span>
         </button>

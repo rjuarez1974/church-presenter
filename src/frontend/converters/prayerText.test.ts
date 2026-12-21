@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MAX_PER_SLIDE, fitSize, needsText, requestLines, splitColumns, splitEvenly, type PrayerRequest } from "./prayerText"
+import { MAX_PER_SLIDE, fitSize, needsText, requestLines, splitColumns, splitEvenly, type PrayerRequest, parseRequestLines } from "./prayerText"
 
 const request = (name: string, extra: Partial<PrayerRequest> = {}): PrayerRequest => ({ name, by: "", salvation: false, healing: false, hospital: false, other: "", ...extra })
 
@@ -77,5 +77,17 @@ describe("fitSize", () => {
         expect(withSize[0].text[1].style).toContain("font-size: 37px")
         expect(withSize[1].text[0].style).toContain("font-size: 34px")
         expect(requestLines([request("A", { by: "B" })])[1].text[0].style).toContain("0.56em")
+    })
+})
+
+describe("parseRequestLines", () => {
+    it("reads back exactly what was written on the slide", () => {
+        const list = [
+            { name: "Mary Johnson", by: "Pastor Joe", salvation: false, healing: true, hospital: true, other: "" },
+            { name: "Carlos", by: "", salvation: true, healing: false, hospital: false, other: "new job" },
+            { name: "Sam", by: "Mom", salvation: false, healing: false, hospital: false, other: "" }
+        ]
+        expect(parseRequestLines(requestLines(list))).toEqual(list)
+        expect(parseRequestLines(requestLines(list, 56))).toEqual(list)
     })
 })
