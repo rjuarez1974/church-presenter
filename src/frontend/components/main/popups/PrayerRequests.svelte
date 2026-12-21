@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { backgroundStartFolder, parentFolder, prayerSettings } from "../../../converters/prayerBackground"
     import { createPrayerSlides } from "../../../converters/prayer"
     import { MAX_PER_SLIDE, splitEvenly, type PrayerRequest } from "../../../converters/prayerText"
     import { mediaExtensions } from "../../../values/extensions"
@@ -13,14 +14,7 @@
     const blank = (): Row => ({ id: nextId++, name: "", by: "", salvation: false, healing: false, hospital: false, other: "" })
 
     // the background and title are kept for next week
-    function saved() {
-        try {
-            return JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")
-        } catch {
-            return {}
-        }
-    }
-    const before = saved()
+    const before = prayerSettings()
 
     let rows: Row[] = [blank(), blank(), blank(), blank(), blank()]
     let background: string = before.background || ""
@@ -28,6 +22,13 @@
     let title: string = before.title ?? "Prayer Requests"
     let showName = `Prayer Requests ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
     let listElement: HTMLElement
+
+    let backgroundFolder: string = backgroundStartFolder()
+
+    function chooseBackground(path: string) {
+        background = path
+        if (path) backgroundFolder = parentFolder(path)
+    }
 
     $: filled = rows.filter((a) => a.name.trim())
     $: pageCount = splitEvenly(filled).length
@@ -39,7 +40,7 @@
 
     function create() {
         try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify({ background, darken, title }))
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ background, backgroundFolder, darken, title }))
         } catch {}
         createPrayerSlides(
             filled.map(({ id, ...request }) => request),
@@ -89,13 +90,13 @@
         <label>Name of the show <input bind:value={showName} /></label>
         <div class="picker">
             <span>Background</span>
-            <MaterialFilePicker label="" noLabel={false} value={background} title="Choose a background" filter={{ name: "Pictures and videos", extensions: mediaExtensions }} on:change={(e) => (background = e.detail)} allowEmpty />
+            <MaterialFilePicker label="" noLabel={false} value={background} title="Choose a background" filter={{ name: "Pictures and videos", extensions: mediaExtensions }} folder={backgroundFolder} on:change={(e) => chooseBackground(e.detail)} allowEmpty />
             {#if background}<button class="link" on:click={() => (background = "")}>No background</button>{/if}
         </div>
         <label class="inline"><input type="checkbox" bind:checked={darken} disabled={!background} /> Darken the background so the words are easy to read</label>
     </div>
 
-    <div class="buttons">
+    <div class="buttons footer">
         <span class="summary">
             {#if filled.length}
                 {filled.length} {filled.length === 1 ? "name" : "names"} on {pageCount} {pageCount === 1 ? "slide" : "slides"} (up to {MAX_PER_SLIDE} on each)
@@ -115,7 +116,7 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        width: min(1000px, 80vw);
+        width: min(1000px, calc(100vw - 100px));
     }
     .hint {
         white-space: normal;
@@ -140,7 +141,10 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        max-height: 30vh;
+        /* gives up height first on a short window */
+        min-height: 90px;
+        max-height: clamp(90px, calc(100vh - 600px), 30vh);
+        flex-shrink: 0;
         overflow-y: auto;
         padding-right: 4px;
     }
@@ -205,6 +209,15 @@
     }
     .buttons.left {
         justify-content: flex-start;
+    }
+    /* the Make button stays in view while the rest scrolls */
+    .footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        background-color: var(--primary);
+        border-top: 1px solid var(--primary-lighter);
+        padding: 10px 0;
     }
     .summary {
         margin-right: auto;

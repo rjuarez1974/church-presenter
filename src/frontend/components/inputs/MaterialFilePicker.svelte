@@ -20,12 +20,14 @@
     export let noLabel = false
     export let showThumbnail = false
     export let allowEmpty = false
+    /** folder the file window opens in */
+    export let folder = ""
 
     function pickMedia() {
         if (disabled) return
 
         // filter: { name: "Text file", extensions: ["txt"], id: "txt" }
-        sendMain(Main.OPEN_FILE, { channel: "MEDIA", id: PICK_ID, filter, multiple })
+        sendMain(Main.OPEN_FILE, { channel: "MEDIA", id: PICK_ID, filter, multiple, path: folder })
     }
 
     const PICK_ID = uid()

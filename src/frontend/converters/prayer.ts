@@ -17,7 +17,8 @@ const box = (style: string, lines: any[], extra: any = {}) => ({ style, lines, .
 
 export function buildPrayerShow(requests: PrayerRequest[], options: PrayerOptions, categoryId: string) {
     const layoutId = uid()
-    const show = new ShowObj(false, categoryId, layoutId)
+    // no template: the default one would restyle the first box on each slide (the title, or the dark layer)
+    const show = new ShowObj(false, categoryId, layoutId, new Date().getTime(), false)
     show.name = checkName(options.showName.trim() || "Prayer Requests")
 
     const pages = splitEvenly(requests.filter((a) => a.name.trim()))

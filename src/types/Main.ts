@@ -432,6 +432,7 @@ export type Popups =
     | "song_photo"
     | "songbook"
     | "prayer"
+    | "delete_slide_warning"
     | "timer"
     | "variable"
     | "interaction_input"

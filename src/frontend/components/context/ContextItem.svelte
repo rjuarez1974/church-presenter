@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { isPrayerShow } from "../../converters/prayerBackground"
     import { AudioPlayer } from "../../audio/audioPlayer"
     import { cameraManager } from "../../media/cameraManager"
     import { getLinkedItemStatus } from "../edit/scripts/itemHelpers"
@@ -235,6 +236,9 @@
             if ($selected.id !== "slide" || !$selected.data?.length) return
 
             hide = isNotMultiGroupSlide($selected.data, true)
+        },
+        prayer_background: () => {
+            hide = !isPrayerShow()
         },
         remove_group: () => {
             if ($selected.id !== "slide" || !$selected.data?.length) return

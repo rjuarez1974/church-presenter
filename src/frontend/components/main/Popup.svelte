@@ -48,7 +48,7 @@
 
 {#if popupId !== null}
     {#key popupId}
-        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
+        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized class:wide={popupId === "prayer"} transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
             <div class="card" transition:scale={{ duration: isOptimized ? 50 : 200 }}>
                 {#if popupId !== "alert"}
                     <div class="headerContent" style="border-bottom: 1px solid var(--primary-lighter);{scrolled ? 'box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);' : ''}">
@@ -60,6 +60,8 @@
                                         Check spelling
                                     {:else if popupId === "song_photo"}
                                         Add song from photo
+                                    {:else if popupId === "delete_slide_warning"}
+                                        Delete permanently?
                                     {:else if popupId === "prayer"}
                                         Prayer request slides
                                     {:else if popupId === "songbook"}
@@ -129,6 +131,11 @@
             /* 12px for windows menu bar */
             transform: translate(-50%, calc(-50% + 12px));
         }
+    }
+
+    /* a form with many columns uses the whole window, not just the space between the side panels */
+    .popup.wide {
+        padding: 20px;
     }
 
     .card {

@@ -634,8 +634,10 @@ export async function selectFolder(msg: { channel: string; title?: string; path?
 }
 
 // OPEN_FILE
-export async function selectFiles(msg: { id: string; channel: string; title?: string; filter: Electron.FileFilter; multiple: boolean; read?: boolean }) {
-    const files = await selectFilesDialog(msg.title, msg.filter, msg.multiple === undefined ? true : msg.multiple)
+export async function selectFiles(msg: { id: string; channel: string; title?: string; filter: Electron.FileFilter; multiple: boolean; read?: boolean; path?: string }) {
+    // open in the requested folder, or in Pictures when that folder is not there
+    const startIn = !msg.path ? "" : doesPathExist(msg.path) ? msg.path : app.getPath("pictures")
+    const files = await selectFilesDialog(msg.title, msg.filter, msg.multiple === undefined ? true : msg.multiple, startIn)
     if (!files || !files.length) return
 
     const content: { [key: string]: string } = {}

@@ -65,6 +65,7 @@ import { translateText } from "../../utils/language"
 import { confirmCustom } from "../../utils/popup"
 import { copyFromTextField, cutFromTextField, isFormField } from "../../utils/shortcutsHelper"
 import { removeSlide } from "../context/menuClick"
+import { askBeforeDelete } from "./deleteWarning"
 import { deleteTimer } from "../drawer/timers/timers"
 import { updateSortedStageItems } from "../edit/scripts/itemHelpers"
 import { setCaret } from "../edit/scripts/textStyle"
@@ -190,7 +191,7 @@ export function cut(clip: Clipboard | null = null) {
     // Handle other types
     const copyData = copy(clip)
     if (!copyData) return
-    deleteAction(copyData)
+    deleteAction(copyData, "cut")
 
     console.info("CUTTED:", copyData)
 }
@@ -703,6 +704,25 @@ const pasteActions = {
     }
 }
 
+function deleteGroups(data: any[]) {
+    history({ id: "SLIDES", oldData: { type: "delete_group", data: data.map(({ id }: any) => ({ id })) } })
+}
+
+async function confirmDeleteGroups(data: any[]) {
+    const ids: string[] = data.map(({ id }: any) => id)
+    const showSlides = get(showsCache)[get(activeShow)?.id || ""]?.slides || {}
+    const names = [...new Set(ids.map((id) => showSlides[id]?.group).filter((name) => name && name !== "."))] as string[]
+    // where these parts are in the running order right now
+    const inOrder = getLayoutRef()
+        .map((ref, index) => ({ id: ref.parent?.id ?? ref.id, index }))
+        .filter((a) => ids.includes(a.id))
+        .map(({ index }) => ({ index }))
+
+    const choice = await askBeforeDelete({ names, canRemove: inOrder.length > 0 && names.length > 0 })
+    if (choice === "remove") removeSlide(inOrder, "remove")
+    else if (choice === "delete") deleteGroups(data)
+}
+
 const deleteActions = {
     item: (data) => {
         if (document.activeElement?.classList.contains("edit")) return
@@ -764,13 +784,15 @@ const deleteActions = {
             activeEdit.set({ ...get(activeEdit), items: [] })
         }
     },
-    slide: (data, type: "delete" | "remove" = "delete") => {
-        removeSlide(data, type)
+    slide: (data, type: "delete" | "remove" | "cut" = "delete") => {
+        // cut keeps a copy to paste, so it does not need the warning
+        removeSlide(data, type === "cut" ? "delete" : type, type !== "cut")
         if (get(activePage) === "edit") refreshEditSlide.set(true)
     },
-    group: (data: any) => {
+    group: (data: any, type = "delete") => {
         if (!Array.isArray(data)) return
-        history({ id: "SLIDES", oldData: { type: "delete_group", data: data.map(({ id }: any) => ({ id })) } })
+        if (type === "cut") return deleteGroups(data)
+        confirmDeleteGroups(data)
     },
     action: (data: any) => {
         historyDelete("UPDATE", data, { updater: "action" })

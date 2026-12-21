@@ -23,6 +23,7 @@ import ChooseStyle from "../components/main/popups/ChooseStyle.svelte"
 import ChurchAppsSyncCategories from "../components/main/popups/ChurchAppsSyncCategories.svelte"
 import CleaningUtility from "../components/main/popups/CleaningUtility.svelte"
 import ClaudeCheck from "../components/main/popups/ClaudeCheck.svelte"
+import DeleteSlideWarning from "../components/main/popups/DeleteSlideWarning.svelte"
 import PrayerRequests from "../components/main/popups/PrayerRequests.svelte"
 import SongPhoto from "../components/main/popups/SongPhoto.svelte"
 import Songbook from "../components/main/popups/Songbook.svelte"
@@ -133,6 +134,7 @@ export const popups: { [key in Popups]: ComponentType } = {
     claude_check: ClaudeCheck,
     song_photo: SongPhoto,
     prayer: PrayerRequests,
+    delete_slide_warning: DeleteSlideWarning,
     songbook: Songbook,
     timer: Timer,
     variable: Variable,

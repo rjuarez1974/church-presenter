@@ -109,6 +109,8 @@ import { copyItemToSlides, deleteLinkedItemFromSlides, rearrangeItems, rearrange
 import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../helpers/clipboard"
+import { askBeforeDelete } from "../helpers/deleteWarning"
+import { choosePrayerBackground } from "../../converters/prayerBackground"
 import { history, redo, undo } from "../helpers/history"
 import { getExtension, getFileName, getMediaLayerType, getMediaStyle, getMediaType, removeExtension, splitPath } from "../helpers/media"
 import { defaultOutput, getCurrentStyle, getFirstActiveOutput, isOutputBound, resolveOutputId, setOutput, toggleOutput, toggleOutputs, updateActiveSceneOutputs } from "../helpers/output"
@@ -342,6 +344,7 @@ const clickActions = {
         if (get(activePage) === "edit") refreshEditSlide.set(true)
     },
     delete_slide: (obj: ObjData) => clickActions.delete(obj),
+    prayer_background: () => choosePrayerBackground(),
     delete_group: (obj: ObjData) => clickActions.delete(obj),
     delete: (obj: ObjData) => {
         // delete shows from project
@@ -2351,7 +2354,7 @@ function changeSlideAction(obj: ObjData, id: string) {
     history({ id: "SHOW_LAYOUT", newData: { key: "actions", data: actionsList, indexes } })
 }
 
-export async function removeSlide(initialData: any[], type: "delete" | "remove" = "delete") {
+export async function removeSlide(initialData: any[], type: "delete" | "remove" = "delete", ask = true) {
     if (!Array.isArray(initialData)) return
 
     const ref = getLayoutRef()
@@ -2377,8 +2380,20 @@ export async function removeSlide(initialData: any[], type: "delete" | "remove" 
 
     if (type === "delete") {
         const selectedInDifferentLayout = checkIfAddedToDifferentLayout(ref, data)
-        const prompt = translateText("confirm.statement_slide_exists_arrangement confirm.question_delete")
-        if (selectedInDifferentLayout && !(await confirmCustom(prompt))) return
+        if (ask) {
+            if (!data.length) return
+            // offer to only take it out of the running order, so words are not erased by accident
+            const groupOf = (a: any) => showSlides[ref[a.index]?.parent?.id ?? ref[a.index]?.id]?.group
+            const names = [...new Set(data.map(groupOf).filter((name) => name && name !== "."))] as string[]
+            const canRemove = data.every((a) => groupOf(a) !== ".")
+            const partial = data.length === 1 && (ref[data[0].index]?.type === "child" || ref[data[0].index + 1]?.type === "child")
+            const choice = await askBeforeDelete({ names, canRemove, partial, elsewhere: !!selectedInDifferentLayout })
+            if (!choice) return
+            if (choice === "remove") return removeSlide(data, "remove")
+        } else {
+            const prompt = translateText("confirm.statement_slide_exists_arrangement confirm.question_delete")
+            if (selectedInDifferentLayout && !(await confirmCustom(prompt))) return
+        }
     }
 
     if (!Array.isArray(data) || !data.length) return
