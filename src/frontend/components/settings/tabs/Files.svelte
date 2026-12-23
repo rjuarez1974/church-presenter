@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onDestroy, onMount } from "svelte"
+    import { checkDropFolder, getDropFolder, setDropFolder } from "../../../converters/dropFolder"
     import type { ContentProviderId } from "../../../../electron/contentProviders/base/types"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../../IPC/main"
@@ -162,6 +163,12 @@
     $: autoBackupInfo = nextAutobackup ? `<span style="${infoStyle}">${joinTimeBig(nextAutobackup < 0 ? 0 : nextAutobackup / 1000)}<span>` : ""
     $: autoBackup = $special.autoBackup || "weekly"
 
+    let dropFolder = getDropFolder()
+    function updateDropFolder(folder: string) {
+        setDropFolder(folder)
+        dropFolder = folder
+    }
+
     async function updateDataPath(e: any) {
         if (!$saved) {
             // save files first and backup just in case
@@ -304,6 +311,16 @@
 
 <!-- Enable without cloud sync? (People with existing custom media management/drives should know to not enable this) -->
 <!-- <MaterialToggleSwitch label="media.media_sync_folder" title="media.media_sync_folder_tip" style="width: 100%;" checked={$special.cloudSyncMediaFolder} on:change={mediaFolder} /> -->
+
+<!-- drop-off folder -->
+<Title label="Send to church" icon="cloud_sync" />
+
+<MaterialFolderPicker label="Drop-off folder" value={dropFolder} on:change={(e) => updateDropFolder(e.detail)} allowEmpty />
+{#if dropFolder}
+    <InputRow>
+        <MaterialButton icon="import" style="flex: 1;" on:click={() => checkDropFolder(true)}>Check for new projects</MaterialButton>
+    </InputRow>
+{/if}
 
 <!-- cloud -->
 <Title label="settings.cloud" icon="cloud" title="cloud.info" />

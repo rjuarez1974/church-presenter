@@ -14,6 +14,12 @@ import { translateText } from "../utils/language"
 import { confirmCustom } from "../utils/popup"
 import { audioExtensions, mediaExtensions } from "../values/extensions"
 
+// run once when the next project import has finished
+let afterImport: (() => void) | null = null
+export function onNextProjectImport(callback: () => void) {
+    afterImport = callback
+}
+
 export function importProject(files: { content: string; path?: string; name?: string; extension?: string }[]) {
     files.forEach(({ content, path }) => {
         const { project, parentFolder, shows, overlays, effects, actions, media, categories, tags, variables } = JSON.parse(content)
@@ -122,6 +128,9 @@ export function importProject(files: { content: string; path?: string; name?: st
     } else {
         newToast("actions.imported")
     }
+
+    afterImport?.()
+    afterImport = null
 }
 
 export function addToProject(type: ShowType | null, filePaths: string[]) {

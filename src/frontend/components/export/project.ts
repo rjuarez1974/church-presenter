@@ -16,7 +16,7 @@ import { formatToFileName } from "../helpers/show"
 import { getVariableNameId } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 
-export async function exportProject(project: Project, projectId: string, savePath?: string) {
+export async function exportProject(project: Project, projectId: string, savePath?: string, forceMedia = false) {
     if (!project) return
 
     const shows: Shows = {}
@@ -152,7 +152,7 @@ export async function exportProject(project: Project, projectId: string, savePat
     if (Object.keys(usedCategories).length) projectData.categories = usedCategories
 
     // media files
-    const includeMediaFiles = get(special).projectIncludeMedia ?? true
+    const includeMediaFiles = forceMedia || (get(special).projectIncludeMedia ?? true)
     if (includeMediaFiles) {
         const resolvedFiles: string[] = []
         const mediaData: any = {}

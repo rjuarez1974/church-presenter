@@ -7,6 +7,7 @@
     import { activePopup, activeProject, activeRename, contentProviderData, dictionary, drawer, editingProjectTemplate, focusMode, folders, openedFolders, pcoPlansWithUpdates, projects, projectTemplates, projectView, providerConnections, showRecentlyUsedProjects, sorted, special } from "../../stores"
     import { translateText } from "../../utils/language"
     import { getAccess } from "../../utils/profile"
+    import { sendToChurch } from "../../converters/dropFolder"
     import { exportProject } from "../export/project"
     import { shareProjectLink } from "../export/projectLink"
     import { clone, keysToID, removeDuplicateValues, sortByName } from "../helpers/array"
@@ -431,6 +432,10 @@
                                     <!-- WIP set sourcePath to export path -->
                                     <MaterialButton title="actions.export" icon="export" on:click={() => exportProject(currentProject, $activeProject || "")} white>
                                         <T id="actions.export" />
+                                    </MaterialButton>
+
+                                    <MaterialButton title="Send this project to the drop-off folder" icon="cloud_sync" on:click={() => sendToChurch(currentProject, $activeProject || "")} white>
+                                        Send to church
                                     </MaterialButton>
 
                                     <MaterialButton title="export.data_link" icon="bind" on:click={() => shareProjectLink(currentProject, $activeProject || "")} white>
