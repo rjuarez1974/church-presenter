@@ -1,6 +1,7 @@
-# Builds the Windows installer for the church computer and the Mac download.
-# Push a tag such as v1.3.0 to publish a release with both.
-# To add a Mac download to an existing release, run it from the Actions tab and enter the tag.
+# Builds the Windows installer for the church computer.
+# Push a tag such as v1.3.0 to publish a release with it.
+# The Mac download is built on a Mac and uploaded to the release by hand. GitHub only builds it
+# when this is run from the Actions tab (enter a release tag to add it to that release).
 name: Installers
 
 on:
@@ -48,10 +49,10 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: gh release create "$GITHUB_REF_NAME" dist/*.exe --title "Church Presenter $GITHUB_REF_NAME" --notes ""
 
-    # after Windows, which creates the release
+    # only when started by hand, after Windows, which creates the release
     mac:
         needs: windows
-        if: ${{ !cancelled() && needs.windows.result != 'failure' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !cancelled() && needs.windows.result != 'failure' }}
         # Apple Silicon
         runs-on: macos-15
         steps:
