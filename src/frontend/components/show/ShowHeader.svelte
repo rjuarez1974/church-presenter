@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { addProjectItem } from "../../converters/project"
+    import { ensureService } from "./simple/service"
     import { fade } from "svelte/transition"
     import { uid } from "uid"
     import { Main } from "../../../types/IPC/Main"
@@ -31,6 +33,13 @@
     $: projectId = isTemplate ? $editingProjectTemplate : $activeProject
     $: store = isTemplate ? projectTemplates : projects
     $: project = $store[projectId!]
+    $: inService = !!project?.shows?.some((a) => a.id === showId)
+
+    function addToService() {
+        const id = showId
+        if (!project) ensureService()
+        if (!$projects[$activeProject || ""]?.shows?.some((a) => a.id === id)) addProjectItem({ id })
+    }
 
     let notes: { text: string; id: string; title: string; icon: string; tab: string } | null = null
     $: if (layouts || currentShow) updateNotes()
@@ -205,6 +214,14 @@
     </div>
 
     {#if !$focusMode}
+        {#if !isTemplate && currentShow}
+            {#if inService}
+                <span class="added">Added ✓</span>
+            {:else}
+                <MaterialButton variant="outlined" icon="add" title="Add this to the service order on the left" style="padding: 2px 10px;font-size: 0.9em;flex-shrink: 0;" on:click={addToService}>Add to service order</MaterialButton>
+            {/if}
+        {/if}
+
         <div class="right">
             <!-- template icon -->
             {#if enableStylePreview}
@@ -312,6 +329,14 @@
 
     .header.focusMode:not(.shadow) {
         border-radius: 0;
+    }
+
+    .added {
+        flex-shrink: 0;
+        padding: 0 10px;
+        font-size: 0.9em;
+        font-weight: normal;
+        opacity: 0.7;
     }
 
     .header .right {

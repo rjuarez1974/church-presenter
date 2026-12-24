@@ -1,16 +1,16 @@
 <script lang="ts">
+    import { clickSlide } from "../helpers/clickSlide"
     import { onDestroy, onMount } from "svelte"
     import { activeEdit, activeFocus, activePage, activePopup, alertMessage, cachedShowsData, categories, focusMode, groups, lessonsLoaded, notFound, outLocked, outputs, outputSlideCache, showsCache, slidesOptions, special, templates } from "../../stores"
     import { hasNewerUpdate, wait } from "../../utils/common"
     import { getAccess } from "../../utils/profile"
     import { videoExtensions } from "../../values/extensions"
-    import { customActionActivation } from "../actions/actions"
     import { loadCustomFonts } from "../helpers/fonts"
     import { history } from "../helpers/history"
     import { encodeFilePath, getExtension } from "../helpers/media"
-    import { getActiveOutputs, refreshOut, setOutput } from "../helpers/output"
+    import { getActiveOutputs } from "../helpers/output"
     import { getCachedShow } from "../helpers/show"
-    import { checkActionTrigger, getFewestOutputLines, getFewestOutputLinesReveal, getItemWithMostLines, updateOut } from "../helpers/showActions"
+    import { getFewestOutputLines, getFewestOutputLinesReveal, getItemWithMostLines } from "../helpers/showActions"
     import { _show } from "../helpers/shows"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -99,52 +99,7 @@
         // TODO: duplicate function of "preview:126 - updateOut"
         if ($outLocked || e.ctrlKey || e.metaKey || e.shiftKey) return
 
-        customActionActivation("slide_click")
-
-        let slideRef = _show(showId).layouts([activeLayout]).ref()[0] || []
-
-        let data = slideRef[index]?.data
-        checkActionTrigger(data, index)
-        // allow custom actions to trigger first
-        setTimeout(() => {
-            // get line
-            let outputId = getActiveOutputs($outputs, true, true, true)[0]
-            let currentOutput = $outputs[outputId] || {}
-            let outSlide = currentOutput.out?.slide || null
-            let amountOfLinesToShow = getFewestOutputLines()
-            let showSlide = _show(showId).slides([slideRef[index]?.id]).get()?.[0]
-            let line = 0
-            if (outSlide && outSlide.id === showId && outSlide.layout === activeLayout && outSlide.index === index && amountOfLinesToShow > 0) {
-                line = (outSlide.line || 0) + amountOfLinesToShow
-
-                let slideLines = showSlide ? getItemWithMostLines(showSlide) : 0
-                // loop back to line start
-                if (line >= slideLines) line = 0
-            }
-
-            // get item click reveal
-            const clickRevealItems = Array.isArray(showSlide?.items) ? showSlide.items.filter((a) => a?.clickReveal) : []
-            const isRevealed = clickRevealItems.length ? !!outSlide?.itemClickReveal : true
-            let itemClickReveal = false
-            if (outSlide && outSlide.id === showId && outSlide.layout === activeLayout && outSlide.index === index && clickRevealItems.length) {
-                // WIP this does not toggle on click
-                itemClickReveal = true
-            }
-
-            // get lines reveal
-            const linesRevealItems = Array.isArray(showSlide?.items) ? showSlide.items.filter((a) => a?.lineReveal) : []
-            let revealCount = outSlide?.revealCount ?? 0
-            if (outSlide && outSlide.id === showId && outSlide.layout === activeLayout && outSlide.index === index && linesRevealItems.length && isRevealed) {
-                revealCount++
-
-                // loop back to start
-                let maxLines = getItemWithMostLines({ items: linesRevealItems })
-                if (revealCount > maxLines) revealCount = 0
-            } else revealCount = 0
-
-            setOutput("slide", { id: showId, layout: activeLayout, index, line, revealCount, itemClickReveal })
-            updateOut(showId, index, slideRef, !e.altKey)
-        })
+        clickSlide(showId, activeLayout, index, !e.altKey)
 
         // set to active in focus mode
         if ($focusMode) {

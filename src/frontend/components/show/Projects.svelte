@@ -391,7 +391,7 @@
                             {/if}
 
                             {#if currentProject?.name}
-                                {currentProject.name}
+                                Service order · {currentProject.name}
                             {:else}
                                 <span style="opacity: 0.5;font-style: italic;"><T id="main.unnamed" /></span>
                             {/if}

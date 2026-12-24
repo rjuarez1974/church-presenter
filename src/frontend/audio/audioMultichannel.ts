@@ -1,3 +1,5 @@
+import { readStart } from "./readLimited"
+
 export interface MultichannelInfo {
     currentChannels: number
     maxSupportedChannels: number
@@ -45,8 +47,8 @@ export class AudioMultichannel {
                 return this.DEFAULT_CHANNELS
             }
 
-            const arrayBuffer = await response.arrayBuffer()
-            if (arrayBuffer.byteLength === 0) return this.DEFAULT_CHANNELS
+            const arrayBuffer = await readStart(response, 262144)
+            if (!arrayBuffer?.byteLength) return this.DEFAULT_CHANNELS
 
             const offlineCtx = new OfflineAudioContext(maxChannels, 1, 48000)
             const audioBuffer = await offlineCtx.decodeAudioData(arrayBuffer)

@@ -4,7 +4,7 @@
     import type { ProjectShowRef, Tree } from "../../../types/Projects"
     import type { ShowType } from "../../../types/Show"
     import { addProjectItem, addToProject, updateRecentlyAddedFiles } from "../../converters/project"
-    import { actions, activeFocus, activePopup, activeProject, activeShow, contentProviderData, contextActive, drawer, drawerTabsData, editingProjectTemplate, focusMode, fullColors, playerVideos, popupData, projects, projectTemplates, projectView, providerItemLinks, recentFiles, selected, special } from "../../stores"
+    import { actions, activeFocus, activePopup, activeProject, activeShow, contentProviderData, contextActive, drawer, drawerTabsData, editingProjectTemplate, focusMode, fullColors, playerVideos, popupData, projects, projectTemplates, projectView, providerItemLinks, recentFiles, selected, showsCache, special } from "../../stores"
     import { triggerFunction } from "../../utils/common"
     import { getAccess } from "../../utils/profile"
     import { isProjectItemLinked } from "../../utils/providerItemLinks"
@@ -414,7 +414,13 @@
                 {/if}
             {:else}
                 <Center absolute>
-                    <span style="opacity: 0.5;"><T id="empty.general" /></span>
+                    <span style="opacity: 0.7;text-align: center;padding: 0 14px;white-space: normal;">Drag songs and slides here in the order you'll use them</span>
+
+                    {#if !isTemplate && $activeShow?.id && ($activeShow.type || "show") === "show" && $showsCache[$activeShow.id]}
+                        <MaterialButton variant="outlined" icon="add" style="margin-top: 14px;max-width: 90%;" on:click={() => addProjectItem({ id: $activeShow?.id || "" })}>
+                            <p style="overflow: hidden;text-overflow: ellipsis;">Add "{$showsCache[$activeShow.id].name}"</p>
+                        </MaterialButton>
+                    {/if}
 
                     {#if shouldPasteText}
                         <span style="padding-top: 20px" class="buttons">

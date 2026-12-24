@@ -10,6 +10,9 @@
     import SettingsTabs from "./components/settings/SettingsTabs.svelte"
     import Projects from "./components/show/Projects.svelte"
     import Show from "./components/show/Show.svelte"
+    import SimpleOrder from "./components/show/simple/SimpleOrder.svelte"
+    import SimpleStage from "./components/show/simple/SimpleStage.svelte"
+    import { ensureService } from "./components/show/simple/service"
     import ShowTools from "./components/show/ShowTools.svelte"
     import StageLayouts from "./components/stage/StageLayouts.svelte"
     import Resizeable from "./components/system/Resizeable.svelte"
@@ -18,7 +21,14 @@
     import { DEFAULT_WIDTH } from "./utils/common"
 
     $: page = $activePage
+    $: simple = !!($special.simpleView && $activeProject && !$projectView && !$focusMode)
     $: isWindows = !$currentWindow && $os.platform === "win32"
+
+    function switchView() {
+        const on = !simple
+        if (on) ensureService()
+        special.update((a) => ({ ...a, simpleView: on }))
+    }
 
     let previousId = ""
     $: if ($activeShow?.id !== previousId) showOpened()
@@ -39,9 +49,18 @@
         <Resizeable id="leftPanel">
             <div class="left">
                 {#if page === "show"}
-                    {#key $activeProfile}
-                        <Projects />
-                    {/key}
+                    {#if simple}
+                        <SimpleOrder />
+                    {:else}
+                        {#key $activeProfile}
+                            <Projects />
+                        {/key}
+                    {/if}
+                    {#if !$focusMode}
+                        <button class="viewSwitch" on:click={switchView}>
+                            {simple ? "Back to full view" : "Simple view"}
+                        </button>
+                    {/if}
                 {:else if page === "edit"}
                     <Navigation />
                 {:else if page === "stage"}
@@ -59,7 +78,11 @@
                 {#if $focusMode}
                     <LazyLoad component={() => import("./components/show/focus/FocusMode.svelte")} show={$focusMode} />
                 {:else}
-                    <Show />
+                    {#if simple}
+                        <SimpleStage />
+                    {:else}
+                        <Show />
+                    {/if}
                 {/if}
             {:else if page === "edit"}
                 <LazyLoad component={() => import("./components/edit/Editor.svelte")} show={page === "edit"} />
@@ -166,6 +189,21 @@
         justify-content: space-between;
         overflow: hidden;
     }
+    .viewSwitch {
+        flex-shrink: 0;
+        padding: 7px;
+        border: none;
+        border-top: 1px solid var(--primary-lighter);
+        background: var(--primary-darkest);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.9em;
+        cursor: pointer;
+    }
+    .viewSwitch:hover {
+        color: var(--secondary);
+    }
+
     .right.row {
         flex-direction: row-reverse;
     }

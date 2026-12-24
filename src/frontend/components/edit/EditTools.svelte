@@ -20,6 +20,7 @@
     import BoxStyle from "./tools/BoxStyle.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
     import OverlayStyle from "./tools/OverlayStyle.svelte"
+    import SlideSound from "./SlideSound.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
     import SlideStyle from "./tools/SlideStyle.svelte"
     import TemplateStyle from "./tools/TemplateStyle.svelte"
@@ -412,6 +413,10 @@
 
 <div class="main border editTools">
     {#if slideActive && !isLocked}
+        {#if isShow}
+            <SlideSound />
+        {/if}
+
         <Tabs {tabs} bind:active {overflowHidden} />
 
         {#if active === "text"}

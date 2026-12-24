@@ -1,4 +1,5 @@
 import { encodeFilePath } from "../components/helpers/media"
+import { MAX_WAVEFORM_BYTES, readWhole, toBuckets } from "./readLimited"
 
 type WaveformSettings = {
     height?: number // 1 = 100%
@@ -12,6 +13,8 @@ type WaveformSettings = {
 }
 
 const cachedWaveformData: Map<string, Float32Array> = new Map()
+// the same file is often asked for again while it is still loading
+const loadingWaveforms: Map<string, Promise<Float32Array | null>> = new Map()
 
 export async function createWaveform(container: HTMLElement, path: string, settings: WaveformSettings = {}): Promise<boolean> {
     if (!path) {
@@ -25,7 +28,12 @@ export async function createWaveform(container: HTMLElement, path: string, setti
     }
 
     try {
-        const rawData = await loadWaveformData(path)
+        if (!loadingWaveforms.has(path))
+            loadingWaveforms.set(
+                path,
+                loadWaveformData(path).finally(() => loadingWaveforms.delete(path))
+            )
+        const rawData = await loadingWaveforms.get(path)!
         if (!rawData) {
             container.innerHTML = ""
             return false
@@ -52,11 +60,13 @@ async function loadWaveformData(path: string): Promise<Float32Array | null> {
             const response = await fetch(candidatePath)
             if (!response.ok && response.status !== 0) continue
 
-            const arrayBuffer = await response.arrayBuffer()
+            // too big to draw: the file still plays, it just has no sound wave
+            const arrayBuffer = await readWhole(response, MAX_WAVEFORM_BYTES)
+            if (!arrayBuffer) return null
             if (!arrayBuffer.byteLength) continue
 
             const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer)
-            return audioBuffer.getChannelData(0)
+            return toBuckets(audioBuffer.getChannelData(0))
         } catch {
             // Try the next path variant before failing.
         } finally {
