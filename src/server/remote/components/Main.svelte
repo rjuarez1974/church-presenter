@@ -14,6 +14,7 @@
 
     // Phone mode components (always loaded - small footprint)
     import Lyrics from "./pages/Lyrics.svelte"
+    import ScreenButtons from "./ScreenButtons.svelte"
     import Project from "./pages/Project.svelte"
     import Scripture from "./pages/Scripture.svelte"
     import Show from "./pages/Show.svelte"
@@ -138,6 +139,7 @@
     </section>
 {:else}
     <section class="phoneMode justify">
+        <ScreenButtons />
         <div class="content">
             {#if tab === "shows"}
                 <Shows />

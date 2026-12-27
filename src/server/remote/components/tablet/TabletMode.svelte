@@ -5,15 +5,22 @@
     import TabletDrawer from "./layout/TabletDrawer.svelte"
     import Resizeable from "./layout/drawer/Resizeable.svelte"
     import { drawer } from "../../util/stores"
+    import ScreenButtons from "../ScreenButtons.svelte"
 
     // FULLSCREEN
     let isFullscreen: boolean = false
+
+    let buttonsHeight = 0
 
     $: drawerHeight = $drawer.height ?? 300
 </script>
 
 <div class="column">
-    <div class="row" style="height: calc(100% - {drawerHeight}px);">
+    <div class="screenBar" bind:clientHeight={buttonsHeight}>
+        <ScreenButtons />
+    </div>
+
+    <div class="row" style="height: calc(100% - {drawerHeight + buttonsHeight}px);">
         {#if !isFullscreen}
             <Resizeable id="leftPanelTablet">
                 <div class="left">
@@ -47,6 +54,13 @@
         overflow: hidden;
         position: relative;
         background-color: var(--primary);
+    }
+
+    .screenBar {
+        flex: none;
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
     }
 
     .row {

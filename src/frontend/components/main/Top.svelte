@@ -15,6 +15,7 @@
     import T from "../helpers/T.svelte"
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
+    import { getScreens } from "../../utils/screens"
 
     export let isWindows = false
 
@@ -27,15 +28,7 @@
     $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
 
     // one-click on/off for the projector and for the singers' screen (a stage output)
-    $: screens = [
-        { name: "Projector", icon: "outputs", stage: false },
-        { name: "Singers", icon: "stage", stage: true }
-    ].map((screen) => {
-        const ids = Object.entries($outputs)
-            .filter(([_id, a]) => a.enabled && !a.invisible && !!a.stageOutput === screen.stage)
-            .map(([id]) => id)
-        return { ...screen, ids, on: $outputState.some((a) => ids.includes(a.id) && a.active === true) }
-    })
+    $: screens = getScreens($outputs, $outputState).map((screen) => ({ ...screen, icon: screen.key === "singers" ? "stage" : "outputs" }))
     function toggleScreen(screen: { ids: string[]; on: boolean }) {
         if (!screen.ids.length) return openOutputSettings()
         toggleOutputs(screen.ids, { state: !screen.on })

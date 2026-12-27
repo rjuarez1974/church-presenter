@@ -6,17 +6,18 @@ import { AudioRoutingManager } from "../audio/routing/audioRoutingManager"
 import { loadJsonBible } from "../components/drawer/bible/scripture"
 import { clone, keysToID, removeDeleted } from "../components/helpers/array"
 import { getThumbnailPath, mediaSize } from "../components/helpers/media"
-import { getFirstActiveOutput, setOutput } from "../components/helpers/output"
+import { getFirstActiveOutput, setOutput, toggleOutputs } from "../components/helpers/output"
 import { loadShows } from "../components/helpers/setShow"
 import { getLayoutRef } from "../components/helpers/show"
 import { updateOut } from "../components/helpers/showActions"
 import { _show } from "../components/helpers/shows"
 import { clearAll } from "../components/output/clear"
 import { REMOTE } from "./../../types/Channels"
-import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, scriptures, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
+import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, outputState, overlayCategories, overlays, playerVideos, projects, runningActions, scriptures, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
 import { lastClickTime } from "./common"
 import { translateText } from "./language"
 import { send } from "./request"
+import { getScreens } from "./screens"
 import { formatSearch, showSearch } from "./search"
 import { sendData, setConnectedState } from "./sendData"
 
@@ -104,6 +105,14 @@ export const receiveREMOTE: any = {
             setTimeout(() => unsubscribe?.())
             sendData(REMOTE, { id: msg.id, channel: "SHOW", data: active.id })
         })
+    },
+    // the Projector and Singers buttons on the phone
+    SCREENS: (msg: any) => {
+        const screen = getScreens(get(outputs), get(outputState)).find((a) => a.key === msg.data?.screen)
+        if (screen?.ids.length && typeof msg.data.state === "boolean") toggleOutputs(screen.ids, { state: msg.data.state })
+
+        msg.data = getScreens(get(outputs), get(outputState))
+        return msg
     },
     OUT: async (msg: any) => {
         if (get(outLocked)) return
@@ -407,6 +416,7 @@ export async function initializeRemote(id: string) {
     send(REMOTE, ["CATEGORIES"], get(categories))
     send(REMOTE, ["AUDIO_ROUTING"], getFilteredAudioChannels())
     send(REMOTE, ["AUDIO_CHANNELS_DATA"], get(audioChannelsData))
+    send(REMOTE, ["SCREENS"], getScreens(get(outputs), get(outputState)))
 }
 
 function sendThemeToRemote() {

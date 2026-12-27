@@ -73,6 +73,7 @@ export let runningActions: Writable<string[]> = writable([])
 export let activeActionTagFilter: Writable<string[]> = writable([])
 export let activeVariableTagFilter: Writable<string[]> = writable([])
 export let activeTimerTagFilter: Writable<string[]> = writable([])
+export let screens: Writable<{ key: string; name: string; ids: string[]; on: boolean }[]> = writable([])
 export let functionsSubTab: Writable<string> = writable("actions")
 
 export type CurrentScriptureState = {
@@ -188,7 +189,8 @@ export const _ = {
     activeActionTagFilter,
     activeVariableTagFilter,
     activeTimerTagFilter,
-    functionsSubTab
+    functionsSubTab,
+    screens
 }
 
 /////

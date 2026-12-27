@@ -33,6 +33,9 @@ function sanitizeChapterVerses(verses: any) {
 
 export type ReceiverKey = keyof typeof receiver
 export const receiver = {
+    SCREENS: (data: any) => {
+        _set("screens", data)
+    },
     THEME_COLORS: (data: any) => {
         applyThemeColors(data)
     },

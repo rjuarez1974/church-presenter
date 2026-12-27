@@ -63,12 +63,14 @@ import {
     timerTags,
     transitionData,
     variables,
-    variableTags
+    variableTags,
+    outputState
 } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
 import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
 import { send } from "./request"
+import { getScreens } from "./screens"
 import { arrayToObject, eachConnection, filterObjectArray, sendData, timedout } from "./sendData"
 
 export function storeSubscriber() {
@@ -190,6 +192,9 @@ export function storeSubscriber() {
         if (hasBook && hasChapter && hasVerses) send(REMOTE, ["ACTIVE_SCRIPTURE"], data)
     })
 
+    // keep the phone's Projector and Singers buttons in step
+    outputState.subscribe((state) => send(REMOTE, ["SCREENS"], getScreens(get(outputs), state)))
+
     outputs.subscribe(async (data) => {
         // wait in case multiple slide layers get activated right after each other - to reduce the amount of updates
         if (await hasNewerUpdate("LISTENER_OUTPUTS", 1)) return
@@ -200,6 +205,7 @@ export function storeSubscriber() {
         // used for stage mirror data
         send(OUTPUT, ["ALL_OUTPUTS"], data)
         send(REMOTE, ["AUDIO_ROUTING"], getFilteredAudioChannels())
+        send(REMOTE, ["SCREENS"], getScreens(data, get(outputState)))
         updateSyncedOutputs()
 
         // let it update properly
