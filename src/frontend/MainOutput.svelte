@@ -25,10 +25,13 @@
 
     // $: outputStyle = getCurrentStyle($styles, $outputs[outputId]?.style)
 
+    // the pointer stays off the projection screen on the Windows church computer unless switched off
+    $: hideCursor = $special.hideCursor ?? navigator.userAgent.includes("Windows")
+
     // enable output window dragging
     let enableOutputMove = false
     function mousemoveOutput(e: MouseEvent) {
-        if ($outputs[outputId]?.boundsLocked || $special.hideCursor) return
+        if ($outputs[outputId]?.boundsLocked || hideCursor) return
         if (e.ctrlKey || e.metaKey || e.target?.closest(".dragger")) enableOutputMove = true
         else enableOutputMove = false
     }
@@ -123,7 +126,7 @@
     bind:this={rootEl}
     class="fill context #output_window"
     style="flex-direction: {getStyleResolution(resolution, width, height, 'fit').includes('width') && !Object.values($outputs)[0]?.stageOutput ? 'row' : 'column'};"
-    class:hideCursor={$special.hideCursor}
+    class:hideCursor
     on:mousemove={mousemoveOutput}
     bind:offsetWidth={width}
     bind:offsetHeight={height}

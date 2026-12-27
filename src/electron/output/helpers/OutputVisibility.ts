@@ -6,6 +6,7 @@ import type { Output } from "../../../types/Output"
 import { OutputHelper } from "../OutputHelper"
 import { setOutputAlwaysOnTop } from "./OutputAlwaysOnTop"
 import { OutputBounds } from "./OutputBounds"
+import { fadeWindow } from "./fade"
 
 export class OutputVisibility {
     static async toggleOutputs(data: { outputs: (Output & { id: string })[]; state: boolean; force?: boolean; autoStartup?: boolean; autoPosition?: boolean }) {
@@ -43,9 +44,10 @@ export class OutputVisibility {
 
         if (output.invisible) {
             OutputHelper.setOutput(output.id, { ...OutputHelper.getOutput(output.id), invisible: true })
-            if (window.isVisible()) this.hideWindow(window)
-            // capture-only: render at the configured resolution (DPI-corrected)
-            OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
+            // capture-only: render at the configured resolution (DPI-corrected), once it has faded away
+            const resize = () => OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
+            if (window.isVisible()) this.hideWindow(window, null, resize)
+            else resize()
             return "invisible"
         }
 
@@ -65,9 +67,11 @@ export class OutputVisibility {
             OutputHelper.Bounds.updateBounds({ id: output.id, bounds })
             return true
         } else {
-            this.hideWindow(window, output)
-            // returning to capture-only: render at the configured resolution (DPI-corrected)
-            OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
+            // returning to capture-only: render at the configured resolution (DPI-corrected),
+            // after the fade so the screen doesn't see the window change size
+            const resize = () => OutputBounds.updateBounds({ id: output.id, bounds: output.bounds })
+            if (window.isVisible()) this.hideWindow(window, output, resize)
+            else resize()
 
             if (state === true && !autoStartup) toApp(MAIN, { channel: "ALERT", data: "error.display" })
             return false
@@ -162,18 +166,25 @@ export class OutputVisibility {
     static showWindow(window: BrowserWindow, alwaysOnTop = true) {
         if (!window || window.isDestroyed()) return
 
+        // start see-through, unless it is already on screen (or part way through fading out)
+        if (!window.isVisible()) window.setOpacity(0)
         window.showInactive()
+        fadeWindow(window, 1)
         if (alwaysOnTop) setOutputAlwaysOnTop(window, true)
         window.moveTop()
     }
 
-    static hideWindow(window: BrowserWindow, data: Output | null = null) {
+    static hideWindow(window: BrowserWindow, data: Output | null = null, done?: () => void) {
         if (!window || window.isDestroyed()) return
 
         OutputBounds.disableWindowMoveListener()
 
-        window.setKiosk(false)
-        window.hide()
+        fadeWindow(window, 0, () => {
+            window.setKiosk(false)
+            window.hide()
+            window.setOpacity(1)
+            done?.()
+        })
 
         // seems to be fixed:
         if (!data) return
