@@ -21,6 +21,17 @@ describe("readSongbook", () => {
         expect(content.filter((a: any) => a.type === "image")).toHaveLength(2)
     })
 
+    it("sends the parts of a text file as text, with no pictures", async () => {
+        request.mockResolvedValue(reply({ songs: [song("A", 9)], lastSongComplete: true }))
+        const result = await readSongbook({ texts: ["first part", "second part"] })
+        const body = request.mock.calls[0][1].body
+        expect(body.messages[0].content.every((a: any) => a.type === "text")).toBe(true)
+        expect(body.messages[0].content[1].text).toBe("Page 2:\nsecond part")
+        expect(body.system).toContain("one text file")
+        expect(body.system).not.toContain("picture")
+        expect(result.songs[0].startPage).toBe(2)
+    })
+
     it("returns the songs and whether the last one carries on", async () => {
         request.mockResolvedValue(reply({ songs: [song("A"), song("B", 2)], lastSongComplete: false }))
         const result = await readSongbook({ images: ["one", "two"] })

@@ -340,7 +340,7 @@ export interface MainSendPayloads {
     [Main.CLAUDE_SET_KEY]: { key: string }
     [Main.CLAUDE_CHECK_SONG]: { text: string }
     [Main.CLAUDE_READ_PHOTOS]: { images: string[] }
-    [Main.CLAUDE_READ_SONGBOOK]: { images: string[] }
+    [Main.CLAUDE_READ_SONGBOOK]: { images?: string[]; texts?: string[] }
     [Main.CONVERT_HEIC]: { data: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
 }

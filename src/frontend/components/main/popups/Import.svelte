@@ -270,7 +270,7 @@
         </MaterialButton>
         <MaterialButton style="margin-top: 5px;" variant="outlined" on:click={() => activePopup.set("songbook")}>
             <Icon id="image" size={1.2} white />
-            Import songbook (big PDF)
+            Import songbook (PDF or text file)
         </MaterialButton>
     {/if}
 

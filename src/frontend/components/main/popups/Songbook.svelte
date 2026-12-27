@@ -4,6 +4,7 @@
     import { Main } from "../../../../types/IPC/Main"
     import { convertText } from "../../../converters/txt"
     import { setTempShows } from "../../../converters/importHelpers"
+    import { decodeText, splitIntoPages } from "../../../converters/textPages"
     import { requestMain } from "../../../IPC/main"
     import { activePopup, categories, drawerTabsData, shows } from "../../../stores"
     import { refreshClaudeStatus } from "../../../utils/claude"
@@ -20,6 +21,7 @@
     type Found = { id: number; title: string; author: string; page: number; words: string; notes: string[]; include: boolean; duplicate: boolean }
 
     let pdf: any = null
+    let textPages: string[] | null = null // set for a text file instead of a PDF
     let fileName = ""
     let numPages = 0
     let next = 1 // the next page to send
@@ -44,8 +46,8 @@
 
     // about $0.012 to $0.022 a page with the model that reads photos
     $: pagesLeft = Math.max(0, numPages - next + 1)
-    $: costLow = pagesLeft * 0.012
-    $: costHigh = pagesLeft * 0.022
+    $: costLow = pagesLeft * (textPages ? 0.01 : 0.012)
+    $: costHigh = pagesLeft * (textPages ? 0.025 : 0.022)
     const money = (amount: number) => (amount < 10 ? amount.toFixed(2) : String(Math.round(amount)))
     $: shown = found.map((song, index) => ({ song, index })).filter(({ song }) => !onlyCheck || song.notes.length || song.duplicate)
     $: chosen = found.filter((a) => a.include && a.title.trim() && a.words.trim()).length
@@ -77,9 +79,15 @@
         preparing = true
         try {
             pdf?.destroy()
-            pdf = await getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+            pdf = null
+            textPages = null
+            const bytes = new Uint8Array(await file.arrayBuffer())
+            if (/\.txt$/i.test(file.name)) {
+                textPages = splitIntoPages(decodeText(bytes))
+                if (!textPages.length) throw new Error("empty")
+            } else pdf = await getDocument({ data: bytes }).promise
             fileName = file.name
-            numPages = pdf.numPages
+            numPages = textPages ? textPages.length : pdf.numPages
             next = 1
             found = []
             nextId = 1
@@ -95,12 +103,14 @@
             phase = "ready"
         } catch (err) {
             console.error(err)
-            error = `Couldn't open "${file.name}". Use a PDF.`
+            error = `Couldn't open "${file.name}". Use a PDF or a .txt file with words in it.`
         }
         preparing = false
     }
 
     async function renderPage(number: number) {
+        if (textPages) return textPages[number - 1]
+
         const page = await pdf.getPage(number)
         const size = page.getViewport({ scale: 1 })
         const viewport = page.getViewport({ scale: 1568 / Math.max(size.width, size.height) })
@@ -115,12 +125,13 @@
 
     const toWords = (sections: { label: string; lyrics: string }[]) => sections.map((a) => `[${a.label}]\n${a.lyrics.replace(/\n\s*\n/g, "\n").trim()}`).join("\n\n")
 
-    async function readBatch(images: string[]) {
-        let result = await requestMain(Main.CLAUDE_READ_SONGBOOK, { images })
+    async function readBatch(pages: string[]) {
+        const request = textPages ? { texts: pages } : { images: pages }
+        let result = await requestMain(Main.CLAUDE_READ_SONGBOOK, request)
         if (!result || result.error) {
             // one more try, a dropped connection is the usual cause
             await new Promise((resolve) => setTimeout(resolve, 3000))
-            result = await requestMain(Main.CLAUDE_READ_SONGBOOK, { images })
+            result = await requestMain(Main.CLAUDE_READ_SONGBOOK, request)
         }
         return result
     }
@@ -156,9 +167,13 @@
                 songs[songs.length - 1].notes = [...songs[songs.length - 1].notes, "May be cut off at the end: it ran past the pages that were read."]
             }
 
+            // a page read a second time can give back a song that is already listed
+            const listed = new Set(found.map((a) => `${a.page}|${a.title.toLowerCase()}`))
+            const fresh = songs.filter((song) => !listed.has(`${next + song.startPage - 1}|${song.title.trim().toLowerCase()}`))
+
             found = [
                 ...found,
-                ...songs.map((song) => {
+                ...fresh.map((song) => {
                     const duplicate = names.has(song.title.trim().toLowerCase())
                     return { id: nextId++, title: song.title.trim(), author: song.author.trim(), page: next + song.startPage - 1, words: toWords(song.sections), notes: song.notes, include: !duplicate, duplicate }
                 })
@@ -205,13 +220,13 @@
 
 <div class="main">
     {#if phase === "pick"}
-        <p>Choose a PDF of a whole songbook. Claude reads it {BATCH} pages at a time, finds where each song starts and ends, and types them up. You look over the list before anything is added.</p>
-        <input bind:this={input} type="file" accept=".pdf" hidden on:change={() => choose(input.files)} />
+        <p>Choose a PDF or a text (.txt) file with your songs. Claude reads it {BATCH} pages at a time, finds where each song starts and ends, and types them up. You look over the list before anything is added.</p>
+        <input bind:this={input} type="file" accept=".pdf,.txt" hidden on:change={() => choose(input.files)} />
         {#if error}<p class="error">{error}</p>{/if}
         <div class="buttons">
             <MaterialButton variant="contained" disabled={preparing} on:click={() => input.click()}>
                 <Icon id="image" right white />
-                Choose songbook PDF
+                Choose PDF or text file
             </MaterialButton>
         </div>
     {:else if phase === "ready"}
