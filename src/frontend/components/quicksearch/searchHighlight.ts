@@ -78,6 +78,14 @@ export function getTextSnippet(text: string, searchValue: string, hideIfMatching
     return `${from > 0 ? "..." : ""}${text.slice(from, to).trim()}${to < text.length ? "..." : ""}`
 }
 
+/** the first words of a song, for a result where only the title matched */
+export function getOpening(text: string, length = 80): string {
+    const words = (text || "").replace(/\s+/g, " ").trim()
+    if (words.length <= length) return words
+    const end = words.lastIndexOf(" ", length)
+    return `${words.slice(0, end > 0 ? end : length)}...`
+}
+
 export function highlightText(text: string, searchValue: string): string {
     if (!text) return ""
     const tokens = tokenize(formatSearch(searchValue, false))

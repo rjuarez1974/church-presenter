@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MAX_PER_SLIDE, fitSize, needsText, requestLines, splitColumns, splitEvenly, type PrayerRequest, parseRequestLines } from "./prayerText"
+import { MAX_PER_SLIDE, fitSize, needsText, requestLines, splitColumns, splitEvenly, type PrayerRequest, parseRequestLines, DEFAULT_LOOK, splitInto, restoreHidden } from "./prayerText"
 
 const request = (name: string, extra: Partial<PrayerRequest> = {}): PrayerRequest => ({ name, by: "", salvation: false, healing: false, hospital: false, other: "", ...extra })
 
@@ -89,5 +89,23 @@ describe("parseRequestLines", () => {
         ]
         expect(parseRequestLines(requestLines(list))).toEqual(list)
         expect(parseRequestLines(requestLines(list, 56))).toEqual(list)
+    })
+})
+
+describe("matching other slide styles", () => {
+    const person = { name: "Pat", by: "Sam", salvation: true, healing: false, hospital: false, other: "" }
+
+    it("shares names over three columns", () => {
+        expect(splitInto([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 2, 3], [4, 5], [6, 7]])
+        expect(splitInto([1, 2], 3)).toEqual([[1], [2]])
+    })
+
+    it("keeps what is left off the slide when the names are edited", () => {
+        const look = { ...DEFAULT_LOOK, showBy: false, showNeeds: false, capitals: true }
+        const lines = requestLines([person], 40, look)
+        expect(lines.length).toBe(1)
+        const read = parseRequestLines(lines)
+        expect(read[0].by).toBe("")
+        expect(restoreHidden(read, [person], look)).toEqual([person])
     })
 })

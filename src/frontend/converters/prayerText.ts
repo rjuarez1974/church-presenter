@@ -6,6 +6,28 @@ export const MAX_PER_SLIDE = 12
 export const SINGLE_COLUMN_MAX = 4
 export const GOLD = "#f9d776"
 
+/** how the slides look. font "" is the normal app font, size 0 lets the app choose the name size */
+export type PrayerLook = {
+    font: string
+    size: number
+    nameColor: string
+    accentColor: string
+    /** "" uses the same font and color as the rest */
+    titleFont: string
+    titleColor: string
+    /** 0 = one column for a few names, otherwise two */
+    columns: number
+    capitals: boolean
+    showBy: boolean
+    showNeeds: boolean
+    /** where the names start: "" is the normal place */
+    place: "" | "middle" | "lower"
+    /** a line along the bottom, such as a Bible verse */
+    verse: string
+}
+export const DEFAULT_LOOK: PrayerLook = { font: "", size: 0, nameColor: "#ffffff", accentColor: GOLD, titleFont: "", titleColor: "", columns: 0, capitals: false, showBy: true, showNeeds: true, place: "", verse: "" }
+export const fontStyle = (font: string) => (font ? `font-family: ${font};` : "")
+
 /** the "what it is for" words for one request, in a fixed order */
 export function needsText(request: PrayerRequest) {
     const needs: string[] = []
@@ -32,6 +54,11 @@ export function splitEvenly<T>(items: T[], max = MAX_PER_SLIDE): T[][] {
     return result
 }
 
+/** share the names over this many columns, the first ones getting any extra */
+export function splitInto<T>(items: T[], count: number): T[][] {
+    return splitEvenly(items, Math.max(1, Math.ceil(items.length / Math.max(1, count))))
+}
+
 /** left column gets the extra name when the count is odd */
 export function splitColumns<T>(items: T[]): T[][] {
     if (items.length <= SINGLE_COLUMN_MAX) return [items]
@@ -49,17 +76,19 @@ const size = (base: number | undefined, mult: number) => (base ? `font-size: ${M
 const spacer = (base?: number) => line([{ style: size(base, GAP), value: "\u00a0" }])
 
 /** base = the name size in px. Leave it out to let the app shrink the text to fit the box by itself. */
-export function requestLines(requests: PrayerRequest[], base?: number) {
+export function requestLines(requests: PrayerRequest[], base?: number, look: PrayerLook = DEFAULT_LOOK) {
+    const family = fontStyle(look.font)
     const lines: ReturnType<typeof line>[] = []
     requests.forEach((request, index) => {
         if (index) lines.push(spacer(base))
 
-        const needs = needsText(request)
-        const first = [{ style: `${size(base, 1)}font-weight: bold;color: #ffffff;`, value: request.name.trim() }]
-        if (needs) first.push({ style: `${size(base, NEEDS)}color: ${GOLD};`, value: `   ${needs}` })
+        const needs = look.showNeeds ? needsText(request) : ""
+        const capitals = look.capitals ? "text-transform: uppercase;" : ""
+        const first = [{ style: `${size(base, 1)}${family}font-weight: bold;color: ${look.nameColor};${capitals}`, value: request.name.trim() }]
+        if (needs) first.push({ style: `${size(base, NEEDS)}${family}color: ${look.accentColor};`, value: `   ${needs}` })
         lines.push(line(first))
 
-        if (request.by.trim()) lines.push(line([{ style: `${size(base, BY)}color: #d8d8d8;`, value: `requested by ${request.by.trim()}` }]))
+        if (look.showBy && request.by.trim()) lines.push(line([{ style: `${size(base, BY)}${family}color: ${look.nameColor};opacity: 0.85;`, value: `requested by ${request.by.trim()}` }]))
     })
     return lines
 }
@@ -129,7 +158,9 @@ function columnHeight(requests: PrayerRequest[], f: number, fullWidth: number): 
 }
 
 /** the largest name size (px) at which every column fits its box */
-export function fitSize(columns: PrayerRequest[][], boxWidth: number, boxHeight: number, max = 72, min = 22): number {
+export function fitSize(columns: PrayerRequest[][], boxWidth: number, boxHeight: number, max = 72, min = 22, widthFactor = 1): number {
+    // a wider font is the same as a narrower box
+    boxWidth /= widthFactor
     for (let f = max; f > min; f--) {
         if (columns.every((column) => columnHeight(column, f, boxWidth) <= boxHeight)) return f
     }
@@ -138,6 +169,17 @@ export function fitSize(columns: PrayerRequest[][], boxWidth: number, boxHeight:
 
 // --- reading the names back off the slides, so the list can be edited ---
 const NEED_WORDS: { [word: string]: "salvation" | "healing" | "hospital" } = { salvation: "salvation", healing: "healing", "in hospital": "hospital" }
+
+/** "requested by" and what it is for can be left off the slides, so they are put back from what was saved with them */
+export function restoreHidden(read: PrayerRequest[], saved: PrayerRequest[], look: PrayerLook): PrayerRequest[] {
+    if (look.showBy && look.showNeeds) return read
+    return read.map((request, index) => {
+        const match = saved.find((a) => a.name.trim().toLowerCase() === request.name.toLowerCase()) || (saved.length === read.length ? saved[index] : undefined)
+        if (!match) return request
+        const { salvation, healing, hospital, other } = match
+        return { ...request, ...(look.showBy ? {} : { by: match.by }), ...(look.showNeeds ? {} : { salvation, healing, hospital, other }) }
+    })
+}
 
 /** turns the lines of one name column back into requests. Reads what is on the slide, so typed fixes are kept. */
 export function parseRequestLines(lines: { text?: { value?: string }[] }[]): PrayerRequest[] {

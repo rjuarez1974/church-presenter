@@ -7,15 +7,15 @@ import { activePopup, activeShow, popupData, showsCache } from "../stores"
 import { newToast } from "../utils/common"
 import { buildPrayerShow } from "./prayer"
 import { isPrayerShow } from "./prayerBackground"
-import { parseRequestLines, type PrayerRequest } from "./prayerText"
+import { DEFAULT_LOOK, parseRequestLines, restoreHidden, type PrayerLook, type PrayerRequest } from "./prayerText"
 
-export type PrayerEdit = { showId: string; layoutId: string; title: string; requests: PrayerRequest[] }
+export type PrayerEdit = { showId: string; layoutId: string; title: string; requests: PrayerRequest[]; look?: PrayerLook; background: string; darken: boolean }
 
 const DIM_COLOR = "rgba(0,0,0,0.5)"
 const isPrayerSlide = (slide: any) => /^Prayer \d+$/.test(slide?.group || "")
 const textOf = (item: any) => (item.lines || []).map((a) => (a.text || []).map((run) => run.value || "").join("")).join("\n").trim()
 // name columns have the bold white names, the other text box is the title
-const isNameColumn = (item: any) => (item.lines || []).some((a) => (a.text || []).some((run) => /font-weight: bold;color: #ffffff/.test(run.style || "")))
+const isNameColumn = (item: any) => item.prayer === "names" || (item.lines || []).some((a) => (a.text || []).some((run) => /font-weight: bold;color: #ffffff/.test(run.style || "")))
 
 export function editPrayerNames() {
     const showId = get(activeShow)?.id || ""
@@ -26,22 +26,30 @@ export function editPrayerNames() {
     const layoutId = _show(showId).get("settings.activeLayout")
     let title = ""
     const requests: PrayerRequest[] = []
+    let look: PrayerLook | undefined
+    let background = ""
+    let darken = false
     ;(show.layouts[layoutId]?.slides || []).forEach((entry) => {
         const slide = show.slides[entry.id]
         if (!isPrayerSlide(slide)) return
 
+        if (entry.background && !background) background = show.media?.[entry.background]?.path || ""
         slide.items.forEach((item: any) => {
-            if (isNameColumn(item)) requests.push(...parseRequestLines(item.lines))
-            else if (textOf(item) && !title) title = textOf(item).replace(/\s*\(\d+ of \d+\)$/, "")
+            if (item.style.includes(DIM_COLOR)) darken = true
+            if (isNameColumn(item)) {
+                look ||= item.prayerLook
+                requests.push(...restoreHidden(parseRequestLines(item.lines), item.prayerData || [], { ...DEFAULT_LOOK, ...item.prayerLook }))
+            }
+            else if (item.prayer !== "verse" && textOf(item) && !title) title = textOf(item).replace(/\s*\(\d+ of \d+\)$/, "")
         })
     })
 
-    popupData.set({ editPrayer: { showId, layoutId, title, requests } as PrayerEdit })
+    popupData.set({ editPrayer: { showId, layoutId, title, requests, look, background, darken } as PrayerEdit })
     activePopup.set("prayer")
 }
 
 /** lay the prayer slides out again with a new list, keeping the background. One step that can be undone. */
-export function updatePrayerSlides(edit: PrayerEdit, requests: PrayerRequest[], title: string) {
+export function updatePrayerSlides(edit: PrayerEdit, requests: PrayerRequest[], title: string, look?: PrayerLook) {
     const show = get(showsCache)[edit.showId]
     if (!show?.layouts?.[edit.layoutId]) return
 
@@ -55,7 +63,7 @@ export function updatePrayerSlides(edit: PrayerEdit, requests: PrayerRequest[], 
     const background = oldEntries.find((entry) => entry.background)?.background || ""
     const darken = oldEntries.some((entry) => slides[entry.id].items.some((item) => item.style.includes(DIM_COLOR)))
 
-    const built = buildPrayerShow(requests, { showName: show.name, title, background: background ? media[background]?.path || "" : "", darken }, show.category || "")
+    const built = buildPrayerShow(requests, { showName: show.name, title, background: background ? media[background]?.path || "" : "", darken, look: look || edit.look }, show.category || "")
     const newEntries = built.layouts[Object.keys(built.layouts)[0]].slides.map((entry, i) => {
         // keep transitions and actions that were set on the slide in this place
         const { id: _, background: __, ...settings } = (oldEntries[i] || {}) as any

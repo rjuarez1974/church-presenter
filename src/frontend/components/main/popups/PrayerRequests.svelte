@@ -3,7 +3,8 @@
     import { updatePrayerSlides, type PrayerEdit } from "../../../converters/prayerEdit"
     import { activePopup, popupData } from "../../../stores"
     import { createPrayerSlides } from "../../../converters/prayer"
-    import { MAX_PER_SLIDE, splitEvenly, type PrayerRequest } from "../../../converters/prayerText"
+    import PrayerPreview from "./PrayerPreview.svelte"
+    import { DEFAULT_LOOK, MAX_PER_SLIDE, splitEvenly, type PrayerLook, type PrayerRequest } from "../../../converters/prayerText"
     import { mediaExtensions } from "../../../values/extensions"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import MaterialFilePicker from "../../inputs/MaterialFilePicker.svelte"
@@ -27,6 +28,7 @@
     let title: string = edit ? edit.title : (before.title ?? "Prayer Requests")
     let showName = `Prayer Requests ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" })}`
     let listElement: HTMLElement
+    let look: PrayerLook = { ...DEFAULT_LOOK, ...(edit ? edit.look : before.look) }
 
     let backgroundFolder: string = backgroundStartFolder()
 
@@ -46,23 +48,24 @@
     function create() {
         const requests = filled.map(({ id, ...request }) => request)
         if (edit) {
-            updatePrayerSlides(edit, requests, title)
+            updatePrayerSlides(edit, requests, title, look)
             activePopup.set(null)
             popupData.set({})
             return
         }
 
         try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify({ background, backgroundFolder, darken, title }))
+            localStorage.setItem(SAVE_KEY, JSON.stringify({ background, backgroundFolder, darken, title, look }))
         } catch {}
         createPrayerSlides(
             requests,
-            { showName, title, background, darken }
+            { showName, title, background, darken, look }
         )
     }
 </script>
 
 <div class="main">
+    <div class="form">
     <p class="hint">{#if edit}Change the list, then click Update the slides. The background stays as it is.{:else}Type each person who needs prayer. Tick what it is for. The slides are laid out for you, and a long list is split over several slides.{/if}</p>
 
     <div class="grid header">
@@ -111,6 +114,12 @@
         {/if}
     </div>
 
+    </div>
+
+    <div class="side">
+        <PrayerPreview requests={filled} {title} background={edit ? edit.background : background} darken={edit ? edit.darken : darken} bind:look />
+    </div>
+
     <div class="buttons footer">
         <span class="summary">
             {#if filled.length}
@@ -128,10 +137,21 @@
 
 <style>
     .main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(300px, 440px);
+        column-gap: 20px;
+        row-gap: 10px;
+        width: min(1420px, calc(100vw - 100px));
+    }
+    .form,
+    .side {
         display: flex;
         flex-direction: column;
         gap: 10px;
-        width: min(1000px, calc(100vw - 100px));
+        min-width: 0;
+    }
+    .footer {
+        grid-column: 1 / -1;
     }
     .hint {
         white-space: normal;

@@ -15,7 +15,7 @@
     import T from "../helpers/T.svelte"
     import { joinTime, secondsToTime } from "../helpers/time"
     import { clearSlide } from "../output/clear"
-    import { getTextSnippet, highlightText } from "../quicksearch/searchHighlight"
+    import { getOpening, getTextSnippet, highlightText } from "../quicksearch/searchHighlight"
     import HiddenInput from "./HiddenInput.svelte"
     import MaterialButton from "./MaterialButton.svelte"
 
@@ -38,8 +38,8 @@
 
     // search
     $: searchStyle = match !== null ? `width: ${match}%;` : ""
-    // excerpt of the matching lyrics
-    $: snippet = !isProject && match !== null && searchValue.length > 2 ? getTextSnippet($textCache[id] || "", searchValue, show.name) : ""
+    // excerpt of the matching lyrics, or else how the song starts, so every result shows some words
+    $: snippet = !isProject && match !== null && searchValue.length > 2 ? getTextSnippet($textCache[id] || "", searchValue) || getOpening($textCache[id] || "") : ""
 
     function setNotFound(id: string) {
         notFound.update((a) => {

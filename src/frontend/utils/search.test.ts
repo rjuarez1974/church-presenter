@@ -8,6 +8,7 @@ const h = vi.hoisted(() => {
     }
     return { textCache: makeStore({}), categories: makeStore({}), drawerTabsData: makeStore({}) }
 })
+import { getOpening, getTextSnippet } from "../components/quicksearch/searchHighlight"
 vi.mock("../stores", () => ({ textCache: h.textCache, categories: h.categories, drawerTabsData: h.drawerTabsData }))
 vi.mock("../components/helpers/array", () => ({
     sortObjectNumbers: (arr: any[], key: string, desc = false) => [...arr].sort((a, b) => (desc ? (b[key] || 0) - (a[key] || 0) : (a[key] || 0) - (b[key] || 0)))
@@ -305,5 +306,20 @@ describe("typos in lyrics", () => {
     it("still needs every word, and keeps short words exact", () => {
         expect(showSearchFilter("mercis elephant", show as any)).toBe(0)
         expect(showSearchFilter("sea", show as any)).toBe(0)
+    })
+})
+
+describe("words shown under a search result", () => {
+    const song = "amazing grace how sweet the sound that saved a wretch like me i once was lost but now am found was blind but now i see"
+
+    it("shows the matching words", () => {
+        expect(getTextSnippet(song, "wretch")).toContain("wretch like me")
+    })
+
+    it("shows how the song starts when only the title matched", () => {
+        expect(getTextSnippet(song, "zebra")).toBe("")
+        expect(getOpening(song)).toBe("amazing grace how sweet the sound that saved a wretch like me i once was lost...")
+        expect(getOpening("short song")).toBe("short song")
+        expect(getOpening("")).toBe("")
     })
 })
