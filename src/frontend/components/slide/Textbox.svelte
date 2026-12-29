@@ -3,7 +3,7 @@
     import { OUTPUT } from "../../../types/Channels"
     import type { Styles } from "../../../types/Settings"
     import type { Item, Slide, TemplateStyleOverride, Transition } from "../../../types/Show"
-    import { currentWindow, groups, outputs, overlays, scriptureSettings, showsCache, styles, templates, variables } from "../../stores"
+    import { categories, currentWindow, groups, outputs, overlays, scriptureSettings, showsCache, styles, templates, variables } from "../../stores"
     import { wait } from "../../utils/common"
     import { send } from "../../utils/request"
     import autosize, { getAutoSizeOptions } from "../edit/scripts/autosize"
@@ -12,6 +12,7 @@
     import { getActiveOutputs, getAllActiveOutputs, getFirstActiveOutput, getOutputLines, getOutputResolution, percentageStylePos } from "../helpers/output"
     import { createCSSVariables } from "../helpers/showActions"
     import { isCroppedItem } from "../helpers/cropping"
+    import { getItemTextFit, isSongCategory } from "../helpers/songFit"
     import { getStyles, getItemStyle } from "../helpers/style"
     import SlideItemTransition from "../output/transitions/SlideItemTransition.svelte"
     import SlideItems from "./SlideItems.svelte"
@@ -299,16 +300,13 @@
 
     let itemElem: HTMLElement | undefined
 
-    const getItemTextFit = (target: any) => {
-        const isText = (target?.type || "text") === "text"
-        return target?.textFit || (isText ? "none" : "growToFit")
-    }
+    $: isSong = (!ref?.type || ref.type === "show") && isSongCategory($showsCache[ref?.showId || ""]?.category, $categories)
     $: isTextboxItem = (item?.type || "text") === "text"
-    $: itemTextFit = getItemTextFit(item)
+    $: itemTextFit = getItemTextFit(item, isSong)
     $: hasAutoSize = isStage ? stageAutoSize : itemTextFit !== "none"
 
     let lastRenderedItemKey = ""
-    $: stateSignature = `${item?.id || itemIndex}_${resolvedTemplateId}_${item?.style || ""}_${item?.textFit || ""}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || "")}_${JSON.stringify(item?.tracker || "")}`
+    $: stateSignature = `${item?.id || itemIndex}_${resolvedTemplateId}_${item?.style || ""}_${itemTextFit}_${linesStart ?? ""}_${linesEnd ?? ""}_${JSON.stringify(item?.lines || "")}_${JSON.stringify(item?.tracker || "")}`
     $: if (stateSignature !== lastRenderedSignature && (!textTransition || textTransition.show)) {
         const itemKey = `${ref?.id || ""}_${item?.id || itemIndex}_${resolvedTemplateId}`
         const isSameItem = itemKey === lastRenderedItemKey && fontSize > 0
@@ -633,7 +631,7 @@
             lines: item?.lines || null,
             style: activeStyle,
             boxDimensions, // Add explicit dimensions for better cache invalidation
-            textFit: item?.textFit || "none",
+            textFit: itemTextFit,
             list: item?.list || null,
             chords: !!(customChords !== undefined ? customChords : chords),
             stageAutoSize: !!stageAutoSize,
@@ -682,7 +680,7 @@
         if (isStage || itemIndex < 0 || $currentWindow || ref.showId === "temp" || styleTemplateUsed || hasTemplateOverride) return
 
         const canPersistToItem = (storeItem: any) => {
-            const storeTextFit = getItemTextFit(storeItem)
+            const storeTextFit = getItemTextFit(storeItem, isSong)
             return storeItem && storeItem.autoFontSize !== fontSize && storeTextFit !== "none" && storeTextFit === itemTextFit && (storeItem.style || "") === (item?.style || "")
         }
 

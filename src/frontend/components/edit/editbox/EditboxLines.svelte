@@ -3,7 +3,8 @@
     import { uid } from "uid"
     import type { Item, Line } from "../../../../types/Show"
     import { copySlideLayoutProperties, splitCustomDynamicValues } from "../../../show/slides"
-    import { activeEdit, activeShow, activeStage, isOptimizedMode, overlays, redoHistory, refreshListBoxes, showsCache, stageShows, templates } from "../../../stores"
+    import { activeEdit, activeShow, activeStage, isOptimizedMode, overlays, redoHistory, refreshListBoxes, showsCache, stageShows, templates, categories } from "../../../stores"
+    import { getItemTextFit, isSongCategory } from "../../helpers/songFit"
     import { newToast } from "../../../utils/common"
     import { getNormalizedKey, isFormattingKey } from "../../../utils/shortcuts"
     import T from "../../helpers/T.svelte"
@@ -376,7 +377,8 @@
     // AUTO SIZE
 
     let loaded = false
-    $: isAuto = (item?.textFit || "none") !== "none"
+    $: isSong = (!ref.type || ref.type === "show") && isSongCategory($showsCache[ref.showId || ""]?.category, $categories)
+    $: isAuto = getItemTextFit(item, isSong) !== "none"
     $: textArray = Array.isArray(item?.lines?.[0]?.text) ? item.lines[0].text : []
     $: itemText = textArray.filter((a) => !a.customType?.includes("disableTemplate")) || []
     $: itemFontSize = Number(getStyles((ref.type === "stage" ? item : itemText[0])?.style, true)?.["font-size"] || "")
@@ -440,7 +442,7 @@
             itemFontSize = Number(getStyles(item?.style, true)?.["font-size"] || "")
         }
 
-        const type = item?.textFit || "shrinkToFit"
+        const type = item?.textFit && item.textFit !== "none" ? item.textFit : "shrinkToFit"
 
         // skip repeated triggers that can't change the result (e.g. a new item object with identical content)
         const signature = `${alignElem.clientWidth}x${alignElem.clientHeight}|${itemFontSize}|${type}|${lineGap || 0}|${html}`
