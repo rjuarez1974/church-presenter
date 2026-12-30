@@ -10,6 +10,42 @@
     let url = ""
     let key = ""
 
+    // the app's own right-click and keyboard shortcuts get in the way here, so copy and paste are handled in the box
+    type Field = "url" | "key"
+    let menu: { field: Field; x: number; y: number } | null = null
+
+    async function paste(field: Field) {
+        menu = null
+        const text = (await navigator.clipboard.readText().catch(() => "")).trim()
+        if (!text) return
+        if (field === "url") url = text
+        else key = text
+    }
+
+    function copy(field: Field) {
+        menu = null
+        navigator.clipboard.writeText(field === "url" ? url : key).catch(() => null)
+    }
+
+    function rightClick(e: MouseEvent, field: Field) {
+        menu = { field, x: e.clientX, y: e.clientY }
+    }
+
+    function keys(e: KeyboardEvent, field: Field) {
+        if (e.key === "Escape") return
+        // typing here must never move slides
+        e.stopPropagation()
+        if (e.key === "Enter") return save()
+        if (!e.ctrlKey && !e.metaKey) return
+
+        const pressed = e.key.toLowerCase()
+        if (!["v", "c", "a"].includes(pressed)) return
+        e.preventDefault()
+        if (pressed === "v") paste(field)
+        else if (pressed === "c") copy(field)
+        else (e.target as HTMLInputElement).select()
+    }
+
     function openSetup() {
         url = $special.churchStream?.url || ""
         key = $special.churchStream?.key || ""
@@ -30,6 +66,8 @@
     }
 
     function save() {
+        if (!url.trim()) return
+        menu = null
         special.update((a) => ({ ...a, churchStream: { url: url.trim(), key: key.trim() } }))
         setup = false
         // kept right away, so it is still there next Sunday
@@ -46,15 +84,32 @@
 </button>
 
 {#if setup}
-    <div class="setup">
+    <!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
+    <div class="setup" on:contextmenu|preventDefault|stopPropagation on:click={() => (menu = null)}>
         <b>Church stream</b>
-        <label>Server address<input bind:value={url} placeholder="https://" spellcheck="false" /></label>
-        <label>Key<input type="password" bind:value={key} /></label>
+        <label for="church-stream-url">Server address</label>
+        <span>
+            <input id="church-stream-url" bind:value={url} placeholder="https://" spellcheck="false" on:keydown={(e) => keys(e, "url")} on:contextmenu|preventDefault|stopPropagation={(e) => rightClick(e, "url")} />
+            <button on:click={() => paste("url")}>Paste</button>
+        </span>
+        <label for="church-stream-key">Key</label>
+        <span>
+            <input id="church-stream-key" type="password" bind:value={key} on:keydown={(e) => keys(e, "key")} on:contextmenu|preventDefault|stopPropagation={(e) => rightClick(e, "key")} />
+            <button on:click={() => paste("key")}>Paste</button>
+        </span>
         {#if $churchStreamError}<p>{$churchStreamError}</p>{/if}
         <div>
             <button on:click={() => (setup = false)}>Cancel</button>
             <button class="save" disabled={!url.trim()} on:click={save}>Save and turn on</button>
         </div>
+
+        {#if menu}
+            {@const field = menu.field}
+            <section style="left: {menu.x}px; top: {menu.y}px;">
+                <button on:click|stopPropagation={() => paste(field)}>Paste</button>
+                <button on:click|stopPropagation={() => copy(field)}>Copy</button>
+            </section>
+        {/if}
     </div>
 {/if}
 
@@ -98,17 +153,43 @@
         box-shadow: 0 4px 16px rgb(0 0 0 / 0.6);
     }
     .setup label {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
         font-size: 0.85em;
+        margin-bottom: -6px;
+    }
+    .setup span {
+        display: flex;
+        gap: 6px;
     }
     .setup input {
+        flex: 1;
+        min-width: 0;
         padding: 6px;
         background: var(--primary);
         border: 1px solid var(--primary-lighter);
         border-radius: 4px;
         color: var(--text);
+    }
+    .setup span button,
+    .setup section button {
+        padding: 6px 12px;
+        border-radius: 4px;
+        border: 1px solid var(--primary-lighter);
+        background: var(--primary);
+        color: var(--text);
+        cursor: pointer;
+    }
+    .setup section {
+        position: fixed;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 120px;
+        padding: 6px;
+        background: var(--primary-darkest, #111);
+        border: 1px solid var(--primary-lighter);
+        border-radius: 6px;
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.6);
     }
     .setup div {
         display: flex;
