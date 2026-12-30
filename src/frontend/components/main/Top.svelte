@@ -16,6 +16,7 @@
     import Button from "../inputs/Button.svelte"
     import TopButton from "../inputs/TopButton.svelte"
     import { getScreens } from "../../utils/screens"
+    import ChurchStreamButton from "./ChurchStreamButton.svelte"
 
     export let isWindows = false
 
@@ -136,6 +137,7 @@
                 <span>{screen.name}</span>
             </button>
         {/each}
+        <ChurchStreamButton />
 
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}

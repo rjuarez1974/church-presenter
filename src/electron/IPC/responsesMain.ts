@@ -51,6 +51,7 @@ import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refresh
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
 import { sendToMain } from "./main"
+import { sendChurchStream } from "../utils/churchStream"
 
 // no need to await Promise returns here
 export const mainResponses: MainResponses = {
@@ -177,6 +178,7 @@ export const mainResponses: MainResponses = {
     // LYRICS
     [Main.GET_LYRICS]: (data) => getLyrics(data),
     [Main.SEARCH_LYRICS]: (data) => searchLyrics(data),
+    [Main.CHURCH_STREAM]: (data) => sendChurchStream(data),
     // FILES
     [Main.RESTORE]: (data) => restoreFiles(data),
     [Main.RECORDER]: (data) => saveRecording(data),
