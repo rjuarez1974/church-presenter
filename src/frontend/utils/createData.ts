@@ -1,4 +1,5 @@
 import { get } from "svelte/store"
+import { addOwnReferences } from "./scriptureReferences"
 import type { Effect } from "../../types/Effects"
 import type { MainFilePaths } from "../../types/Main"
 import type { Overlay, Template } from "../../types/Show"
@@ -1428,8 +1429,19 @@ export function getDefaultElements() {
 
     // check if there's any missing element that should be added, that is not deleted
     createDefaultTemplates()
+    updateTwoLanguageScripture()
     createDefaultOverlays()
     createDefaultEffects()
+}
+
+function updateTwoLanguageScripture() {
+    const updated = addOwnReferences(get(templates).scripture_2)
+    if (!updated) return
+
+    templates.update((a) => {
+        a.scripture_2 = updated
+        return a
+    })
 }
 
 // "message" is removed
